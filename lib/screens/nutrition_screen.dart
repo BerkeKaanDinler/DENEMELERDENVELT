@@ -1,6 +1,4 @@
-// ignore_for_file: dead_code, unused_element, unused_import
-
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
@@ -10,6 +8,9 @@ import '../widgets/shared_widgets.dart';
 import '../services/nutrition_store.dart';
 import '../services/prefs_service.dart';
 import '../widgets/velt_redesign_widgets.dart';
+import '../widgets/velt/components.dart' as v;
+import '../theme/velt_tokens.dart';
+import '../widgets/empty_art.dart';
 import 'paywall_screen.dart';
 
 class NutritionScreen extends StatefulWidget {
@@ -57,173 +58,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
       onAddFood: () => _showAddFood(context),
       onEditTargets: () => _showEditTargets(context),
     );
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        bottom: false,
-        child: ValueListenableBuilder<List<FoodEntry>>(
-          valueListenable: NutritionStore.entries,
-          builder: (context, entries, _) {
-            return ValueListenableBuilder<NutritionTargets>(
-              valueListenable: NutritionStore.targets,
-              builder: (context, targets, _) {
-                final totalCal = NutritionStore.totalCalories;
-                final totalProt = NutritionStore.totalProtein;
-                final totalCarb = NutritionStore.totalCarbs;
-                final totalFat = NutritionStore.totalFat;
-                final remaining = targets.calories - totalCal;
-                final remainingColor = remaining < 0
-                    ? c.errorRose
-                    : remaining < 200
-                        ? c.warningAmber
-                        : c.successLime;
-
-                return CustomScrollView(
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(AppSpacing.md,
-                            AppSpacing.lg, AppSpacing.md, AppSpacing.md),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Nutrition',
-                                    style: AppTypography.displayL(c.textPrimary)
-                                        .copyWith(
-                                            fontSize: 34, letterSpacing: -1),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Calories, macros & weekly consistency.',
-                                    style: AppTypography.bodyS(c.textTertiary)
-                                        .copyWith(fontSize: 12),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            GhostButton(
-                              label: 'Edit Targets',
-                              onPressed: () => _showEditTargets(context),
-                              height: 34,
-                              fontSize: 12,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.md, 0, AppSpacing.md, 80),
-                      sliver: SliverList(
-                        delegate: SliverChildListDelegate([
-                          // ── Calorie ring ──────────────────────
-                          _CalorieHero(
-                            consumed: totalCal,
-                            target: targets.calories,
-                            remaining: remaining,
-                            remainingColor: remainingColor,
-                            goal: PrefsService.fitnessGoal,
-                            c: c,
-                          ),
-                          const SizedBox(height: 16),
-
-                          // ── Macro bars ────────────────────────
-                          const SectionHeader(
-                            label: 'Macros',
-                            padding: EdgeInsets.only(bottom: 8),
-                          ),
-                          _MacroBars(
-                            protein: (
-                              current: totalProt,
-                              goal: targets.protein.toDouble()
-                            ),
-                            carbs: (
-                              current: totalCarb,
-                              goal: targets.carbs.toDouble()
-                            ),
-                            fat: (
-                              current: totalFat,
-                              goal: targets.fat.toDouble()
-                            ),
-                            c: c,
-                          ),
-                          if (remaining < 0) ...[
-                            const SizedBox(height: 8),
-                            _OvereatBanner(excess: -remaining, c: c),
-                          ],
-                          const SizedBox(height: 20),
-
-                          // ── Today's log ───────────────────────
-                          SectionHeader(
-                            label: "Today's Log",
-                            action: '+ Add Food',
-                            onAction: () => _showAddFood(context),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-
-                          if (entries.isEmpty)
-                            _EmptyLog(
-                              onAdd: () => _showAddFood(context),
-                              c: c,
-                            )
-                          else ...[
-                            ...entries.asMap().entries.map((e) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: _FoodEntryCard(
-                                    entry: e.value,
-                                    onDelete: () =>
-                                        NutritionStore.removeEntry(e.key),
-                                    onAddAgain: () =>
-                                        NutritionStore.addEntry(FoodEntry(
-                                      name: e.value.name,
-                                      calories: e.value.calories,
-                                      protein: e.value.protein,
-                                      carbs: e.value.carbs,
-                                      fat: e.value.fat,
-                                    )),
-                                    c: c,
-                                  ),
-                                )),
-                            const SizedBox(height: 8),
-                            GhostButton(
-                              label: '+ Add Food',
-                              onPressed: () => _showAddFood(context),
-                              height: 44,
-                              fontSize: 13,
-                            ),
-                          ],
-                          const SizedBox(height: 20),
-
-                          // ── Weekly bar chart ──────────────────
-                          const SectionHeader(label: 'This Week'),
-                          const SizedBox(height: AppSpacing.xs),
-                          _WeeklyCalorieChart(
-                            target: targets.calories,
-                            c: c,
-                          ),
-                        ]),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
-        ),
-      ),
-    );
   }
 }
 
-// ── Calorie Hero ──────────────────────────────────────────────
+// â”€â”€ Calorie Hero â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _FreshNutritionScreen extends StatelessWidget {
   const _FreshNutritionScreen({
     required this.onAddFood,
@@ -254,141 +92,149 @@ class _FreshNutritionScreen extends StatelessWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  VeltHeader(
+                  v.Header(
                     eyebrow: 'Daily intake',
-                    title: 'Nutrition',
-                    trailing: VeltIconButton(label: '+', onTap: onAddFood),
+                    title: 'Fuel.',
+                    trailing: _AddPill(onTap: onAddFood),
                   ),
-                  VeltPanel(
-                    child: Row(
-                      children: [
-                        VeltRing(
-                          value: _fmt(totalCal),
-                          label: 'kcal',
-                          progress: calPct,
-                          size: 142,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              _MacroLine(
-                                label: 'Protein',
-                                value: '$totalProt / ${targets.protein}g',
-                                pct: _pct(totalProt, targets.protein),
-                                color: c.protein,
-                              ),
-                              const SizedBox(height: 12),
-                              _MacroLine(
-                                label: 'Carbs',
-                                value: '$totalCarb / ${targets.carbs}g',
-                                pct: _pct(totalCarb, targets.carbs),
-                                color: c.carbs,
-                              ),
-                              const SizedBox(height: 12),
-                              _MacroLine(
-                                label: 'Fat',
-                                value: '$totalFat / ${targets.fat}g',
-                                pct: _pct(totalFat, targets.fat),
-                                color: c.fat,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+
+                  // â”€â”€ Hero card combined: kcal + ring + 3 macro bars â”€â”€
+                  _NutHero(
+                    totalCal: totalCal,
+                    targetCal: targets.calories,
+                    remaining: remaining,
+                    progress: calPct,
+                    protein: totalProt,
+                    proteinTarget: targets.protein,
+                    carbs: totalCarb,
+                    carbsTarget: targets.carbs,
+                    fat: totalFat,
+                    fatTarget: targets.fat,
                   ),
-                  const VeltSection(label: 'Water intake'),
+
+                  const SizedBox(height: 22),
+                  const v.Label('Water intake'),
+                  const SizedBox(height: 10),
                   _WaterTracker(c: c),
-                  const VeltSection(label: 'Quick log'),
+
+                  const SizedBox(height: 22),
+                  const v.Label('Quick log'),
+                  const SizedBox(height: 10),
                   _QuickLogRow(onAdd: onAddFood, c: c),
-                  const VeltSection(
-                    label: 'VELT AI Nutritionist',
-                    trailing: VeltPill('PRO', accent: true),
+
+                  const SizedBox(height: 22),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const v.Label('AI Nutritionist'),
+                      _ProPill(),
+                    ],
                   ),
+                  const SizedBox(height: 10),
                   _AiCoachCard(c: c),
-                  VeltSection(
-                    label: "Today's log",
-                    trailing: VeltPill(
-                      remaining >= 0
-                          ? '${_fmt(remaining)} left'
-                          : '${_fmt(-remaining)} over',
-                      success: remaining >= 0,
-                      error: remaining < 0,
-                    ),
+
+                  const SizedBox(height: 22),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const v.Label("Today's log"),
+                      Builder(builder: (ctx) {
+                        final vc = VeltColors.of(ctx);
+                        final over = remaining < 0;
+                        return Text(
+                          remaining >= 0
+                              ? '${_fmt(remaining)} kcal left'
+                              : '${_fmt(-remaining)} kcal over',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.0,
+                            color: over ? Colors.redAccent : vc.gold,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        );
+                      }),
+                    ],
                   ),
+                  const SizedBox(height: 10),
                   if (entries.isEmpty)
-                    VeltPanel(
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: c.surfaceElevated,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(color: c.divider),
+                      ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
+                          const VeltEmptyArt(
+                              kind: EmptyArtKind.apple, size: 110),
+                          const SizedBox(height: 12),
                           Text(
-                            'No food logged',
+                            'No food logged yet',
                             style: TextStyle(
                               fontFamily: 'Inter',
                               color: c.textPrimary,
-                              fontSize: 17,
+                              fontSize: 16,
                               fontWeight: FontWeight.w900,
+                              letterSpacing: -0.2,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           Text(
-                            'Add a meal to track calories and macros.',
-                            style:
-                                TextStyle(color: c.textSecondary, fontSize: 12),
+                            'Add a meal â€” calories and macros update live.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: c.textSecondary,
+                              fontSize: 12.5,
+                              height: 1.45,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          const SizedBox(height: 12),
-                          VeltButton(label: 'Add Food', onTap: onAddFood),
+                          const SizedBox(height: 14),
+                          VeltButton(label: 'Add food', onTap: onAddFood),
                         ],
                       ),
                     )
                   else
-                    Column(
-                      children: [
-                        for (final e in entries.take(4)) ...[
-                          VeltRowCard(
-                            icon: e.name.characters.first.toUpperCase(),
-                            title: e.name,
-                            subtitle:
-                                'P ${e.protein}g · C ${e.carbs}g · F ${e.fat}g',
-                            trailing: VeltPill('${e.calories}'),
+                    _MealGroupedLog(entries: entries, c: c),
+
+                  const SizedBox(height: 22),
+                  const v.Label('This week'),
+                  const SizedBox(height: 10),
+                  Builder(builder: (ctx) {
+                    final vc = VeltColors.of(ctx);
+                    return Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: vc.paper,
+                        border: Border.all(color: vc.line),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Column(
+                        children: [
+                          const VeltBars(
+                            values: [.58, .76, .64, .84, .71, .92, .68],
+                            activeIndex: 5,
                           ),
-                          if (e != entries.take(4).last)
-                            const SizedBox(height: 8),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              'Mon','Tue','Wed','Thu','Fri','Sat','Sun'
+                            ].map((d) => VeltLabel(d)).toList(),
+                          ),
                         ],
-                      ],
-                    ),
-                  const VeltSection(
-                    label: 'This week',
-                    trailing: VeltPill('Targets', accent: true),
-                  ),
-                  VeltPanel(
-                    child: Column(
-                      children: [
-                        const VeltBars(
-                          values: [.58, .76, .64, .84, .71, .92, .68],
-                          activeIndex: 5,
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            'Mon',
-                            'Tue',
-                            'Wed',
-                            'Thu',
-                            'Fri',
-                            'Sat',
-                            'Sun'
-                          ].map((d) => VeltLabel(d)).toList(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  VeltButton(
-                    label: 'Edit Targets',
-                    secondary: true,
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 14),
+                  v.Secondary(
+                    label: 'Edit targets',
+                    fullWidth: true,
                     onTap: onEditTargets,
                   ),
                 ],
@@ -409,7 +255,639 @@ class _FreshNutritionScreen extends StatelessWidget {
       );
 }
 
-// ── Water tracker ─────────────────────────────────────────────
+// â”€â”€ Claude Design "05 Â· Nutrition" combined hero card â”€â”€â”€â”€â”€â”€â”€
+class _NutHero extends StatelessWidget {
+  final int totalCal;
+  final int targetCal;
+  final int remaining;
+  final double progress;
+  final num protein, proteinTarget;
+  final num carbs, carbsTarget;
+  final num fat, fatTarget;
+  const _NutHero({
+    required this.totalCal,
+    required this.targetCal,
+    required this.remaining,
+    required this.progress,
+    required this.protein,
+    required this.proteinTarget,
+    required this.carbs,
+    required this.carbsTarget,
+    required this.fat,
+    required this.fatTarget,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    final pct = progress.clamp(0.0, 1.0);
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: c.paperHi,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.black.withValues(alpha: 0.4)
+                : const Color(0xFF503700).withValues(alpha: 0.08),
+            blurRadius: 28,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top row: kcal left + 82% ring right
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    v.Label('Today Â· ${_fmt(totalCal)} / ${_fmt(targetCal)} kcal'),
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        v.Num(_fmt(remaining < 0 ? -remaining : remaining), size: 56),
+                        const SizedBox(width: 4),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            remaining >= 0 ? 'kcal left' : 'over',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: c.inkDim,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // SVG ring 80Ã—80 with "82%" centered
+              SizedBox(
+                width: 80,
+                height: 80,
+                child: CustomPaint(
+                  painter: _NutRingPainter(
+                    progress: pct,
+                    track: c.line,
+                    fill: c.gold,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${(pct * 100).round()}%',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.8,
+                        color: c.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // 3 macro stacks below
+          _NutMacroBar(
+              label: 'Protein',
+              current: protein,
+              target: proteinTarget,
+              color: c.gold),
+          const SizedBox(height: 14),
+          _NutMacroBar(
+              label: 'Carbs',
+              current: carbs,
+              target: carbsTarget,
+              color: c.ink),
+          const SizedBox(height: 14),
+          _NutMacroBar(
+              label: 'Fat',
+              current: fat,
+              target: fatTarget,
+              color: c.inkDim),
+        ],
+      ),
+    );
+  }
+
+  static String _fmt(num v) => v.round().toString().replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+(?!\d))'),
+        (_) => ',',
+      );
+}
+
+class _NutMacroBar extends StatelessWidget {
+  final String label;
+  final num current;
+  final num target;
+  final Color color;
+  const _NutMacroBar({
+    required this.label,
+    required this.current,
+    required this.target,
+    required this.color,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    final pct = (target <= 0 ? 0.0 : current / target).clamp(0.0, 1.0).toDouble();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: c.ink,
+                  ),
+                ),
+              ],
+            ),
+            RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: c.inkDim,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                children: [
+                  TextSpan(
+                    text: '${current.round()}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: c.ink,
+                    ),
+                  ),
+                  TextSpan(text: ' / ${target.round()}g'),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            height: 4,
+            child: LinearProgressIndicator(
+              value: pct,
+              backgroundColor: c.line,
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NutRingPainter extends CustomPainter {
+  final double progress;
+  final Color track;
+  final Color fill;
+  _NutRingPainter({
+    required this.progress,
+    required this.track,
+    required this.fill,
+  });
+  @override
+  void paint(Canvas canvas, Size s) {
+    final center = Offset(s.width / 2, s.height / 2);
+    final radius = s.width / 2 - 6;
+    final trackPaint = Paint()
+      ..color = track
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress > 0) {
+      final fillPaint = Paint()
+        ..color = fill
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 6;
+      const start = -math.pi / 2;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        start,
+        2 * math.pi * progress,
+        false,
+        fillPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NutRingPainter old) =>
+      old.progress != progress || old.track != track || old.fill != fill;
+}
+
+class _MacroTile extends StatelessWidget {
+  final String label;
+  final num current;
+  final num target;
+  const _MacroTile({
+    required this.label,
+    required this.current,
+    required this.target,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    final pct = (target <= 0 ? 0.0 : current / target).clamp(0.0, 1.0).toDouble();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: c.paper,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.6,
+              color: c.inkDim,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '${current.round()}',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.6,
+                  height: 1,
+                  color: c.ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 1, left: 2),
+                child: Text(
+                  '/${target.round()}g',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: c.inkDim,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: SizedBox(
+              height: 3,
+              child: LinearProgressIndicator(
+                value: pct,
+                backgroundColor: c.line,
+                valueColor: AlwaysStoppedAnimation<Color>(c.gold),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProPill extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.gold,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        'PRO',
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 9.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 1.4,
+          color: c.goldInk,
+        ),
+      ),
+    );
+  }
+}
+
+class _AddPill extends StatelessWidget {
+  final VoidCallback onTap;
+  const _AddPill({required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    return Material(
+      color: c.gold,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: [
+              BoxShadow(
+                color: c.gold.withValues(alpha: 0.28),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.add_rounded, size: 14, color: c.goldInk),
+              const SizedBox(width: 4),
+              Text('Add',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: c.goldInk,
+                  )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// â”€â”€ Animated calorie ring â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+class _AnimatedCalorieRing extends StatelessWidget {
+  const _AnimatedCalorieRing({
+    required this.target,
+    required this.progress,
+    required this.size,
+    required this.c,
+  });
+  final int target;
+  final double progress;
+  final double size;
+  final AppColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeOutCubic,
+      builder: (_, p, __) {
+        final shownVal = (target *
+                (p / (progress <= 0 ? 1 : progress)))
+            .clamp(0, target.toDouble())
+            .round();
+        return VeltRing(
+          value: shownVal.toString().replaceAllMapped(
+                RegExp(r'\B(?=(\d{3})+(?!\d))'),
+                (_) => ',',
+              ),
+          label: 'kcal',
+          progress: p,
+          size: size,
+        );
+      },
+    );
+  }
+}
+
+// â”€â”€ Meal-grouped log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+enum _MealType { breakfast, lunch, dinner, snack }
+
+extension _MealTypeMeta on _MealType {
+  String get label => switch (this) {
+        _MealType.breakfast => 'Breakfast',
+        _MealType.lunch => 'Lunch',
+        _MealType.dinner => 'Dinner',
+        _MealType.snack => 'Snack',
+      };
+
+  String get emoji => switch (this) {
+        _MealType.breakfast => 'â˜€ï¸',
+        _MealType.lunch => 'ğŸ½',
+        _MealType.dinner => 'ğŸŒ™',
+        _MealType.snack => 'ğŸ¥ª',
+      };
+
+  static _MealType fromHour(int h) {
+    if (h >= 4 && h < 11) return _MealType.breakfast;
+    if (h >= 11 && h < 15) return _MealType.lunch;
+    if (h >= 17 && h < 22) return _MealType.dinner;
+    return _MealType.snack;
+  }
+}
+
+class _MealGroupedLog extends StatelessWidget {
+  const _MealGroupedLog({required this.entries, required this.c});
+  final List<FoodEntry> entries;
+  final AppColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    // Group by meal type (auto-detected from loggedAt hour).
+    final groups = <_MealType, List<FoodEntry>>{};
+    for (final e in entries) {
+      final t = _MealTypeMeta.fromHour(e.loggedAt.hour);
+      groups.putIfAbsent(t, () => []).add(e);
+    }
+    final order = const [
+      _MealType.breakfast,
+      _MealType.lunch,
+      _MealType.dinner,
+      _MealType.snack,
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (int i = 0; i < order.length; i++)
+          if (groups[order[i]] != null) ...[
+            if (i > 0) const SizedBox(height: 14),
+            _MealGroup(
+              type: order[i],
+              entries: groups[order[i]]!,
+              c: c,
+            ),
+          ],
+      ],
+    );
+  }
+}
+
+class _MealGroup extends StatelessWidget {
+  const _MealGroup({
+    required this.type,
+    required this.entries,
+    required this.c,
+  });
+  final _MealType type;
+  final List<FoodEntry> entries;
+  final AppColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    final cal = entries.fold<int>(0, (a, e) => a + e.calories);
+    final pro = entries.fold<double>(0, (a, e) => a + e.protein);
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surfaceElevated,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: c.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Group header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+            child: Row(
+              children: [
+                Text(type.emoji, style: const TextStyle(fontSize: 18)),
+                const SizedBox(width: 8),
+                Text(
+                  type.label.toUpperCase(),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: c.textSecondary,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$cal kcal Â· ${pro.toStringAsFixed(0)}g protein',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: c.textTertiary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: c.divider.withValues(alpha: .5)),
+          // Entries
+          for (int i = 0; i < entries.length; i++) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          entries[i].name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: c.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'P ${entries[i].protein.toStringAsFixed(0)}g Â· '
+                          'C ${entries[i].carbs.toStringAsFixed(0)}g Â· '
+                          'F ${entries[i].fat.toStringAsFixed(0)}g',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: c.textTertiary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '${entries[i].calories}',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (i < entries.length - 1)
+              Divider(
+                  height: 1,
+                  indent: 14,
+                  endIndent: 14,
+                  color: c.divider.withValues(alpha: .3)),
+          ],
+          const SizedBox(height: 4),
+        ],
+      ),
+    );
+  }
+}
+
+// â”€â”€ Water tracker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _WaterTracker extends StatelessWidget {
   const _WaterTracker({required this.c});
   final AppColors c;
@@ -481,26 +959,54 @@ class _WaterTracker extends StatelessWidget {
               Row(
                 children: List.generate(target, (i) {
                   final on = i < glasses;
+                  // Stagger each glass slightly so the wave reads as a fill
+                  // sweeping across the row.
                   return Expanded(
-                    child: Container(
-                      height: 28,
-                      margin: EdgeInsets.only(right: i == target - 1 ? 0 : 4),
-                      decoration: BoxDecoration(
-                        color: on
-                            ? c.carbs.withValues(alpha: .25)
-                            : c.surfaceHigh,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: on
-                              ? c.carbs.withValues(alpha: .65)
-                              : c.divider,
-                          width: on ? 1.2 : 0.5,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: on ? 1.0 : 0.0),
+                      duration:
+                          Duration(milliseconds: 300 + i * 40),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, t, __) => Container(
+                        height: 28,
+                        margin:
+                            EdgeInsets.only(right: i == target - 1 ? 0 : 4),
+                        decoration: BoxDecoration(
+                          color: Color.lerp(
+                            c.surfaceHigh,
+                            c.carbs.withValues(alpha: .28),
+                            t,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: Color.lerp(
+                              c.divider,
+                              c.carbs.withValues(alpha: .7),
+                              t,
+                            )!,
+                            width: 0.5 + t * 0.8,
+                          ),
+                          boxShadow: t > 0.5
+                              ? [
+                                  BoxShadow(
+                                    color: c.carbs.withValues(alpha: .25 * t),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
                         ),
+                        child: t > 0.4
+                            ? Opacity(
+                                opacity: t,
+                                child: Transform.scale(
+                                  scale: 0.7 + t * 0.3,
+                                  child: Icon(Icons.water_drop_rounded,
+                                      color: c.carbs, size: 14),
+                                ),
+                              )
+                            : null,
                       ),
-                      child: on
-                          ? Icon(Icons.water_drop_rounded,
-                              color: c.carbs, size: 14)
-                          : null,
                     ),
                   );
                 }),
@@ -513,19 +1019,19 @@ class _WaterTracker extends StatelessWidget {
   }
 }
 
-// ── Quick log chips ─────────────────────────────────────────
+// â”€â”€ Quick log chips â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _QuickLogRow extends StatelessWidget {
   const _QuickLogRow({required this.onAdd, required this.c});
   final VoidCallback onAdd;
   final AppColors c;
 
   static const _quickItems = [
-    ('Eggs', '70 kcal · 6P', 70, 6, 1, 5),
-    ('Chicken breast', '165 kcal · 31P', 165, 31, 0, 4),
-    ('Oats', '150 kcal · 5P', 150, 5, 27, 3),
-    ('Whey shake', '120 kcal · 24P', 120, 24, 3, 1),
-    ('Banana', '105 kcal · 1P', 105, 1, 27, 0),
-    ('Rice', '200 kcal · 4P', 200, 4, 45, 0),
+    ('Eggs', '70 kcal Â· 6P', 70, 6, 1, 5),
+    ('Chicken breast', '165 kcal Â· 31P', 165, 31, 0, 4),
+    ('Oats', '150 kcal Â· 5P', 150, 5, 27, 3),
+    ('Whey shake', '120 kcal Â· 24P', 120, 24, 3, 1),
+    ('Banana', '105 kcal Â· 1P', 105, 1, 27, 0),
+    ('Rice', '200 kcal Â· 4P', 200, 4, 45, 0),
   ];
 
   @override
@@ -632,7 +1138,7 @@ class _QuickLogRow extends StatelessWidget {
   }
 }
 
-// ── AI Coach card (Pro upsell) ─────────────────────────────
+// â”€â”€ AI Coach card (Pro upsell) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _AiCoachCard extends StatelessWidget {
   const _AiCoachCard({required this.c});
   final AppColors c;
@@ -1039,7 +1545,7 @@ class _DashedLinePainter extends CustomPainter {
   bool shouldRepaint(_DashedLinePainter old) => old.color != color;
 }
 
-// ── Macro Bars ────────────────────────────────────────────────
+// â”€â”€ Macro Bars â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _MacroBars extends StatelessWidget {
   const _MacroBars({
     required this.protein,
@@ -1184,7 +1690,7 @@ class _MacroBar extends StatelessWidget {
   }
 }
 
-// ── Food Entry Card ───────────────────────────────────────────
+// â”€â”€ Food Entry Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _FoodEntryCard extends StatelessWidget {
   const _FoodEntryCard({
     required this.entry,
@@ -1232,7 +1738,7 @@ class _FoodEntryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${entry.loggedAt.hour.toString().padLeft(2, '0')}:${entry.loggedAt.minute.toString().padLeft(2, '0')}  ·  P ${entry.protein.toInt()}g  ·  C ${entry.carbs.toInt()}g  ·  F ${entry.fat.toInt()}g',
+                    '${entry.loggedAt.hour.toString().padLeft(2, '0')}:${entry.loggedAt.minute.toString().padLeft(2, '0')}  Â·  P ${entry.protein.toInt()}g  Â·  C ${entry.carbs.toInt()}g  Â·  F ${entry.fat.toInt()}g',
                     style: AppTypography.caption(c.textTertiary)
                         .copyWith(fontSize: 10, letterSpacing: 0.2),
                     overflow: TextOverflow.ellipsis,
@@ -1296,7 +1802,7 @@ class _FoodEntryCard extends StatelessWidget {
   }
 }
 
-// ── Overeat Banner ────────────────────────────────────────────
+// â”€â”€ Overeat Banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _OvereatBanner extends StatelessWidget {
   const _OvereatBanner({required this.excess, required this.c});
   final int excess;
@@ -1340,7 +1846,7 @@ class _OvereatBanner extends StatelessWidget {
   }
 }
 
-// ── Empty log ─────────────────────────────────────────────────
+// â”€â”€ Empty log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _EmptyLog extends StatelessWidget {
   const _EmptyLog({required this.onAdd, required this.c});
   final VoidCallback onAdd;
@@ -1380,7 +1886,7 @@ class _EmptyLog extends StatelessWidget {
   }
 }
 
-// ── Weekly Calorie Chart ──────────────────────────────────────
+// â”€â”€ Weekly Calorie Chart â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _WeeklyCalorieChart extends StatelessWidget {
   const _WeeklyCalorieChart({
     required this.target,
@@ -1396,7 +1902,7 @@ class _WeeklyCalorieChart extends StatelessWidget {
     final data = NutritionStore.weeklyCaloriesByDow;
     final maxVal = math.max(data.reduce(math.max), target).toDouble();
 
-    // Weekly insights — only count up to and including today
+    // Weekly insights â€” only count up to and including today
     final todayIdx = DateTime.now().weekday - 1;
     int daysLogged = 0;
     int totalLogged = 0;
@@ -1537,7 +2043,7 @@ class _WeeklyCalorieChart extends StatelessWidget {
                 ),
                 if (avgCal > 0) ...[
                   Text(
-                    '  ·  ',
+                    '  Â·  ',
                     style: AppTypography.caption(c.textTertiary)
                         .copyWith(fontSize: 11),
                   ),
@@ -1557,7 +2063,7 @@ class _WeeklyCalorieChart extends StatelessWidget {
   }
 }
 
-// ── Add Food Bottom Sheet ─────────────────────────────────────
+// â”€â”€ Add Food Bottom Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _AddFoodSheet extends StatefulWidget {
   const _AddFoodSheet({required this.onAdd});
   final void Function(FoodEntry) onAdd;
@@ -1777,7 +2283,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
               GestureDetector(
                 onTap: () => setState(() => _showManual = true),
                 child: Text(
-                  'Enter manually →',
+                  'Enter manually â†’',
                   style: AppTypography.bodyS(c.accentIron)
                       .copyWith(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
@@ -1789,7 +2295,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                 style:
                     AppTypography.bodyM(c.textPrimary).copyWith(fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Search foods…',
+                  hintText: 'Search foodsâ€¦',
                   hintStyle: AppTypography.bodyS(c.textTertiary)
                       .copyWith(fontSize: 13),
                   prefixIcon: Icon(Icons.search_rounded,
@@ -1869,7 +2375,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                                               fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 2),
                                   Text(
-                                      '${f.per} · P ${f.p}g · C ${f.c}g · F ${f.f}g',
+                                      '${f.per} Â· P ${f.p}g Â· C ${f.c}g Â· F ${f.f}g',
                                       style:
                                           AppTypography.caption(c.textTertiary)
                                               .copyWith(fontSize: 10)),
@@ -1963,7 +2469,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                           label: 'Fat', value: _fmtG(fat), unit: 'g', c: c)),
                 ]),
                 const SizedBox(height: 16),
-                Text('× PORTION',
+                Text('Ã— PORTION',
                     style: AppTypography.caption(c.textTertiary).copyWith(
                         fontSize: 10,
                         letterSpacing: 0.8,
@@ -2062,7 +2568,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                     ctrl: _fatCtrl, label: 'Fat', unit: 'g', c: c)),
           ]),
           const SizedBox(height: AppSpacing.md),
-          Text('× PORTION (scales all values)',
+          Text('Ã— PORTION (scales all values)',
               style: AppTypography.caption(c.textTertiary).copyWith(
                   fontSize: 10,
                   letterSpacing: 0.8,
@@ -2227,7 +2733,7 @@ class _PortionStepper extends StatelessWidget {
               height: 48,
               alignment: Alignment.center,
               color: Colors.transparent,
-              child: Text('−',
+              child: Text('âˆ’',
                   style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w500,
@@ -2235,7 +2741,7 @@ class _PortionStepper extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text('${_fmt(value)}×',
+            child: Text('${_fmt(value)}Ã—',
                 textAlign: TextAlign.center,
                 style: AppTypography.titleM(c.textPrimary).copyWith(
                     fontSize: 17,
@@ -2324,7 +2830,7 @@ class _NutrField extends StatelessWidget {
   }
 }
 
-// ── Edit Targets Sheet ────────────────────────────────────────
+// â”€â”€ Edit Targets Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _EditTargetsSheet extends StatefulWidget {
   const _EditTargetsSheet({required this.current, required this.onSave});
   final NutritionTargets current;

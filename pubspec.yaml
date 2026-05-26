@@ -25,7 +25,11 @@ dependencies:
   sentry_flutter: ^8.9.0
   supabase_flutter: ^2.5.6
   purchases_flutter: ^8.2.0
+  share_plus: ^10.0.2
+  path_provider: ^2.1.4
   app_tracking_transparency: ^2.0.6
+  # ── VELT Premium Redesign assets ─────────────────────────
+  flutter_svg: ^2.0.10
 
 dev_dependencies:
   flutter_test:
@@ -59,3 +63,10 @@ flutter:
   generate: true
   assets:
     - assets/
+    - assets/anatomy/
+    - assets/badges/
+    - assets/insignia/
+    - assets/medals/
+    - assets/programs/
+    - assets/muscles/
+    - assets/equipment/

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 440" fill="none" stroke="currentColor" stroke-width="0.5">
+<ellipse id="head" cx="100" cy="30" rx="22" ry="28" class="neutral"/>
+<path id="neck" d="M82 58 Q90 64 90 76 L 110 76 Q 110 64 118 58 Z" class="neutral"/>
+<path id="traps_upper" d="M 70 80 Q 100 70 130 80 L 132 90 Q 116 100 100 102 Q 84 100 68 90 Z" class="muscle"/>
+<path id="traps_mid" d="M 68 90 Q 84 110 100 120 Q 116 110 132 90 L 130 116 Q 100 130 70 116 Z" class="muscle"/>
+<line x1="100" y1="102" x2="100" y2="220" stroke-width="0.4"/>
+<path id="delts_rear_l" d="M 56 86 Q 48 96 46 116 Q 52 126 66 124 Q 72 110 70 96 Z" class="muscle"/>
+<path id="delts_rear_r" d="M 144 86 Q 152 96 154 116 Q 148 126 134 124 Q 128 110 130 96 Z" class="muscle"/>
+<path id="lats_l" d="M 68 116 Q 60 140 60 170 Q 70 190 92 196 L 96 170 L 96 130 Q 84 122 70 118 Z" class="muscle"/>
+<path id="lats_r" d="M 132 116 Q 140 140 140 170 Q 130 190 108 196 L 104 170 L 104 130 Q 116 122 130 118 Z" class="muscle"/>
+<path d="M 70 134 Q 76 160 88 184" fill="none" opacity="0.4"/>
+<path d="M 80 130 Q 82 158 90 180" fill="none" opacity="0.4"/>
+<path d="M 130 134 Q 124 160 112 184" fill="none" opacity="0.4"/>
+<path d="M 120 130 Q 118 158 110 180" fill="none" opacity="0.4"/>
+<path id="erectors" d="M 92 130 L 92 218 L 100 224 L 108 218 L 108 130 Z" class="neutral"/>
+<path id="triceps_l" d="M 46 116 Q 38 132 36 162 Q 36 184 46 190 Q 56 182 56 162 Q 56 138 56 124 Z" class="muscle"/>
+<path id="triceps_r" d="M 154 116 Q 162 132 164 162 Q 164 184 154 190 Q 144 182 144 162 Q 144 138 144 124 Z" class="muscle"/>
+<path d="M 46 138 Q 44 160 46 178" fill="none" opacity="0.5"/>
+<path d="M 50 132 Q 50 162 50 184" fill="none" opacity="0.5"/>
+<path d="M 154 138 Q 156 160 154 178" fill="none" opacity="0.5"/>
+<path d="M 150 132 Q 150 162 150 184" fill="none" opacity="0.5"/>
+<path id="forearms_back_l" d="M 36 190 Q 32 212 30 240 L 38 250 Q 48 244 50 224 L 46 194 Z" class="muscle"/>
+<path id="forearms_back_r" d="M 164 190 Q 168 212 170 240 L 162 250 Q 152 244 150 224 L 154 194 Z" class="muscle"/>
+<ellipse cx="34" cy="262" rx="8" ry="14" class="neutral"/>
+<ellipse cx="166" cy="262" rx="8" ry="14" class="neutral"/>
+<path id="glutes_l" d="M 76 218 Q 70 246 74 268 Q 86 280 100 278 L 100 244 Q 88 232 76 218 Z" class="muscle"/>
+<path id="glutes_r" d="M 124 218 Q 130 246 126 268 Q 114 280 100 278 L 100 244 Q 112 232 124 218 Z" class="muscle"/>
+<path id="hamstrings_l" d="M 78 278 Q 70 312 70 344 Q 74 352 84 350 L 96 340 L 96 282 Z" class="muscle"/>
+<path id="hamstrings_r" d="M 122 278 Q 130 312 130 344 Q 126 352 116 350 L 104 340 L 104 282 Z" class="muscle"/>
+<path d="M 80 290 Q 78 322 82 344" fill="none" opacity="0.4"/>
+<path d="M 90 286 Q 90 322 92 342" fill="none" opacity="0.4"/>
+<path d="M 120 286 Q 120 322 118 342" fill="none" opacity="0.4"/>
+<path d="M 110 290 Q 112 322 110 342" fill="none" opacity="0.4"/>
+<path d="M 73 354 L 95 354 L 92 366 L 76 366 Z" class="neutral"/>
+<path d="M 127 354 L 105 354 L 108 366 L 124 366 Z" class="neutral"/>
+<path id="calves_l" d="M 76 370 Q 70 388 70 406 Q 76 414 86 410 L 92 392 L 88 370 Z" class="muscle"/>
+<path id="calves_r" d="M 124 370 Q 130 388 130 406 Q 124 414 114 410 L 108 392 L 112 370 Z" class="muscle"/>
+<path d="M 80 380 Q 80 396 80 410" fill="none" opacity="0.5"/>
+<path d="M 120 380 Q 120 396 120 410" fill="none" opacity="0.5"/>
+<ellipse cx="80" cy="425" rx="10" ry="6" class="neutral"/>
+<ellipse cx="120" cy="425" rx="10" ry="6" class="neutral"/>
+</svg>

@@ -16,12 +16,17 @@ class ProOffering {
     required this.priceString,
     required this.period,
     required this.rawPackage,
+    this.introOfferLabel,
   });
   final String identifier;
   final String title;
   final String priceString;
   final String period; // 'monthly' | 'annual' | 'lifetime'
   final rc.Package rawPackage;
+  // Non-null when the store reports an intro/trial offer attached to the
+  // product (e.g. "7-day free trial"). Used to drive paywall copy.
+  final String? introOfferLabel;
+  bool get hasIntroOffer => introOfferLabel != null;
 }
 
 class ProService {
@@ -87,12 +92,51 @@ class ProService {
           priceString: pkg.storeProduct.priceString,
           period: _periodOf(pkg.packageType),
           rawPackage: pkg,
+          introOfferLabel: _introLabel(pkg),
         ));
       }
       offerings.value = list;
     } catch (e) {
       debugPrint('[ProService] refresh failed: $e');
     }
+  }
+
+  // Reads the store product's intro offer (free trial / discounted intro
+  // price). Falls back to null when none is configured in App Store
+  // Connect / Play Console.
+  static String? _introLabel(rc.Package pkg) {
+    try {
+      final intro = pkg.storeProduct.introductoryPrice;
+      if (intro == null) return null;
+      final period = intro.period; // e.g. "P7D", "P1W", "P1M"
+      final priceStr = intro.priceString;
+      final isFree = intro.price == 0;
+      final readable = _readablePeriod(period);
+      if (isFree) {
+        return readable != null ? '$readable free trial' : 'Free trial';
+      }
+      return readable != null
+          ? '$priceStr for $readable, then full price'
+          : '$priceStr intro, then full price';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _readablePeriod(String iso8601) {
+    // Minimal parser for "P{N}{D|W|M|Y}" forms.
+    final m = RegExp(r'^P(\d+)([DWMY])$').firstMatch(iso8601);
+    if (m == null) return null;
+    final n = int.parse(m.group(1)!);
+    final unit = m.group(2)!;
+    final word = switch (unit) {
+      'D' => n == 1 ? 'day' : 'days',
+      'W' => n == 1 ? 'week' : 'weeks',
+      'M' => n == 1 ? 'month' : 'months',
+      'Y' => n == 1 ? 'year' : 'years',
+      _ => 'days',
+    };
+    return '$n-$word';
   }
 
   static String _periodOf(rc.PackageType t) {

@@ -23,14 +23,49 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
   bool _busy = false;
+  bool _useMagicLink = true; // false = password tab
+  bool _isSignUp = false;
   String? _error;
   String? _info;
 
   @override
   void dispose() {
     _emailCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _passwordSubmit() async {
+    final email = _emailCtrl.text.trim();
+    final pw = _passwordCtrl.text;
+    if (!email.contains('@')) {
+      setState(() => _error = 'Enter a valid email');
+      return;
+    }
+    if (pw.length < 8) {
+      setState(() => _error = 'Password must be at least 8 characters');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _info = null;
+    });
+    final err = _isSignUp
+        ? await AuthService.signUpWithPassword(email: email, password: pw)
+        : await AuthService.signInWithPassword(email: email, password: pw);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = err;
+      _info = err == null
+          ? (_isSignUp
+              ? 'Check your inbox to confirm your email.'
+              : null)
+          : null;
+    });
   }
 
   Future<void> _emailLink() async {
@@ -233,6 +268,80 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 14),
 
+              // Method tabs (Magic link vs Password)
+              Container(
+                height: 36,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(color: c.divider),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _useMagicLink = true),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          decoration: BoxDecoration(
+                            color: _useMagicLink
+                                ? c.accentIron
+                                : Colors.transparent,
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.xs),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Magic link',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: _useMagicLink
+                                  ? (c.accentIron.computeLuminance() > .55
+                                      ? c.ink
+                                      : Colors.white)
+                                  : c.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _useMagicLink = false),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          decoration: BoxDecoration(
+                            color: !_useMagicLink
+                                ? c.accentIron
+                                : Colors.transparent,
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.xs),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Password',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: !_useMagicLink
+                                  ? (c.accentIron.computeLuminance() > .55
+                                      ? c.ink
+                                      : Colors.white)
+                                  : c.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+
               // Email field
               Container(
                 decoration: BoxDecoration(
@@ -267,10 +376,76 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
               ),
+              if (!_useMagicLink) ...[
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: c.surfaceElevated,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(color: c.divider),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: TextField(
+                    controller: _passwordCtrl,
+                    obscureText: true,
+                    autocorrect: false,
+                    cursorColor: c.accentIron,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Password (min 8 chars)',
+                      hintStyle: TextStyle(
+                        fontFamily: 'Inter',
+                        color: c.textTertiary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      border: InputBorder.none,
+                      isCollapsed: true,
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GestureDetector(
+                  onTap: () => setState(() => _isSignUp = !_isSignUp),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      _isSignUp
+                          ? 'Have an account? Sign in instead'
+                          : 'New here? Create an account',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: c.accentIron,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        decoration: TextDecoration.underline,
+                        decorationColor:
+                            c.accentIron.withValues(alpha: .4),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               VeltButton(
-                label: _busy ? 'Sending…' : 'Send sign-in link',
-                onTap: _busy ? null : _emailLink,
+                label: _busy
+                    ? 'Working…'
+                    : _useMagicLink
+                        ? 'Send sign-in link'
+                        : (_isSignUp ? 'Create account' : 'Sign in'),
+                onTap: _busy
+                    ? null
+                    : _useMagicLink
+                        ? _emailLink
+                        : _passwordSubmit,
               ),
 
               if (_error != null) ...[

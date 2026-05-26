@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../widgets/velt_redesign_widgets.dart';
 
 enum LegalKind { privacy, terms, medical }
@@ -31,6 +32,12 @@ class LegalScreen extends StatelessWidget {
         LegalKind.medical => _medicalSections,
       };
 
+  IconData get _heroIcon => switch (kind) {
+        LegalKind.privacy => Icons.lock_outline_rounded,
+        LegalKind.terms => Icons.description_outlined,
+        LegalKind.medical => Icons.medical_information_outlined,
+      };
+
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).extension<AppColors>()!;
@@ -40,6 +47,58 @@ class LegalScreen extends StatelessWidget {
         children: [
           VeltTopBar(title: _title, subtitle: _eyebrow),
           const SizedBox(height: 14),
+          // Hero block with icon + prominent date
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: c.surfaceElevated,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: c.divider),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: c.accentIron.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child:
+                      Icon(_heroIcon, color: c.accentIron, size: 22),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_title,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: c.textPrimary,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.4,
+                            height: 1.05,
+                          )),
+                      const SizedBox(height: 4),
+                      Text(_eyebrow.toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: c.accentIron,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.4,
+                          )),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           for (final s in _sections) ...[
             _SectionHeader(label: s.heading, c: c),
             const SizedBox(height: 8),

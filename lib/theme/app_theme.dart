@@ -108,16 +108,16 @@ abstract class AppTheme {
 
   // ── Public theme getters ──────────────────────────────────
   static ThemeData get darkIron   => _build(AppColors.ironDark);
-  static ThemeData get slate      => _build(AppColors.slateMono);
-  static ThemeData get roseGold   => _build(AppColors.roseGold);
-  static ThemeData get emerald    => _build(AppColors.emeraldPremium);
   static ThemeData get warmPaper  => _build(AppColors.warmPaper);
+  static ThemeData get courtGreen => _build(AppColors.courtGreen);
+  static ThemeData get boneWhite  => _build(AppColors.boneWhite);
+  static ThemeData get cobaltSteel => _build(AppColors.cobaltSteel);
 
   static const Map<String, AppColors> allThemes = {
-    'iron':     AppColors.ironDark,
-    'slate':    AppColors.slateMono,
-    'roseGold': AppColors.roseGold,
-    'emerald':  AppColors.emeraldPremium,
-    'warm':     AppColors.warmPaper,
+    'iron':   AppColors.ironDark,
+    'warm':   AppColors.warmPaper,
+    'court':  AppColors.courtGreen,
+    'bone':   AppColors.boneWhite,
+    'cobalt': AppColors.cobaltSteel,
   };
 }

@@ -60,6 +60,15 @@ class AppL10nEn extends AppL10n {
   String get actionBack => 'Back';
 
   @override
+  String get actionClose => 'Close';
+
+  @override
+  String get actionShare => 'Share';
+
+  @override
+  String get actionDone => 'Done';
+
+  @override
   String get homeTodayPlan => 'Today\'s plan';
 
   @override
@@ -76,6 +85,28 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get homeEmpty => 'Empty';
+
+  @override
+  String get homePlanHeroTitle => 'Today\'s session.';
+
+  @override
+  String get homeStartBlank => 'Start blank';
+
+  @override
+  String get homeStartStarter => 'Start starter';
+
+  @override
+  String get homeStartSession => 'Start session';
+
+  @override
+  String get homeSuggestedForYou => 'Suggested for you';
+
+  @override
+  String get homeStreakSaved => 'STREAK SAVED';
+
+  @override
+  String get homeStreakSavedBody =>
+      'A freeze covered yesterday. Lift today to keep it.';
 
   @override
   String get trainExercises => 'Exercises';
@@ -99,6 +130,66 @@ class AppL10nEn extends AppL10n {
   String get trainRest => 'Rest';
 
   @override
+  String get trainMesocycle => 'Mesocycle · 4 weeks';
+
+  @override
+  String get trainMesocycleTagline => 'Accumulate · intensify · peak · deload.';
+
+  @override
+  String get trainBrowse => 'BROWSE';
+
+  @override
+  String get trainViewAll => 'View all →';
+
+  @override
+  String get activeDiscard => 'Discard workout';
+
+  @override
+  String get activeDiscardConfirm => 'Discard this workout?';
+
+  @override
+  String get activeKeepGoing => 'Keep going';
+
+  @override
+  String get activeSetComplete => 'SET COMPLETE';
+
+  @override
+  String get activeNewPR => 'NEW PERSONAL RECORD';
+
+  @override
+  String get activeRestTimer => 'Rest timer';
+
+  @override
+  String get activePlateMath => 'Plate math';
+
+  @override
+  String get progressTitle => 'Progress.';
+
+  @override
+  String get progressTrainingSignal => 'Training signal';
+
+  @override
+  String get progressTonnes => 'tonnes';
+
+  @override
+  String get progressNoData => 'No data yet';
+
+  @override
+  String get progressUnlockPro => 'Unlock with Pro';
+
+  @override
+  String get progressLockedMonthYear => 'Pro feature · unlock month & year';
+
+  @override
+  String get nutritionTitle => 'Nutrition';
+
+  @override
+  String get nutritionLogMeal => 'LOG · MEAL';
+
+  @override
+  String get nutritionWeekly => 'Weekly';
+
+  @override
   String get profileSignInTitle => 'Sign in to sync';
 
   @override
@@ -115,6 +206,15 @@ class AppL10nEn extends AppL10n {
   String get profileFree => 'FREE';
 
   @override
+  String get profileExport => 'Export workouts';
+
+  @override
+  String get profileFullExportPro => 'PRO · FULL EXPORT';
+
+  @override
+  String get profileUnlock => 'Unlock';
+
+  @override
   String get paywallStartTrial => 'Start 7-day free trial';
 
   @override
@@ -124,10 +224,34 @@ class AppL10nEn extends AppL10n {
   String get paywallContinueFree => 'Continue with Free';
 
   @override
+  String get paywallCancelAnytime => 'Cancel anytime';
+
+  @override
+  String get paywallNoAds => 'No ads, ever';
+
+  @override
+  String get paywallNoChargeToday => 'No charge today';
+
+  @override
+  String get calendarTitle => 'Every lift.';
+
+  @override
+  String get calendarTrained => 'TRAINED';
+
+  @override
+  String get calendarRest => 'REST';
+
+  @override
+  String get calendarPR => 'PR';
+
+  @override
   String get errorGeneric => 'Something went wrong. Please try again.';
 
   @override
   String get errorOffline => 'You\'re offline.';
+
+  @override
+  String get errorShareFailed => 'Share failed';
 
   @override
   String get weightKg => 'kg';

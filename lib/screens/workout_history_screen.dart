@@ -1,6 +1,4 @@
-// ignore_for_file: dead_code, unused_element, unused_import
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -12,7 +10,10 @@ import '../widgets/set_row.dart' show SetType;
 import '../widgets/shared_widgets.dart';
 import '../widgets/velt_redesign_widgets.dart';
 import '../models/workout.dart' show CompletedWorkout, WorkoutExercise;
+import '../services/pro_gate.dart';
+import '../widgets/empty_art.dart';
 import 'exercise_detail_screen.dart';
+import 'paywall_screen.dart';
 
 class WorkoutHistoryScreen extends StatelessWidget {
   const WorkoutHistoryScreen({super.key, this.onStartWorkout});
@@ -26,93 +27,50 @@ class WorkoutHistoryScreen extends StatelessWidget {
     final c = Theme.of(context).extension<AppColors>()!;
 
     return _FreshWorkoutHistoryScreen(onStartWorkout: onStartWorkout);
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        bottom: false,
-        child: ValueListenableBuilder<List<CompletedWorkout>>(
-          valueListenable: WorkoutHistoryStore.history,
-          builder: (context, history, _) {
-            return CustomScrollView(
-              slivers: [
-                // Header
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.md,
-                        AppSpacing.lg, AppSpacing.md, AppSpacing.md),
-                    child: Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: c.surfaceElevated,
-                              borderRadius: BorderRadius.circular(AppRadius.sm),
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 16,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Text(
-                          'Workout History',
-                          style: AppTypography.displayL(c.textPrimary).copyWith(
-                            fontSize: 24,
-                            letterSpacing: -0.8,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                if (history.isEmpty)
-                  SliverFillRemaining(
-                    child: _EmptyHistory(c: c),
-                  )
-                else ...[
-                  // Stats strip
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                      child: _StatsStrip(history: history, c: c),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 20)),
-
-                  // Grouped workout list
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md, 0, AppSpacing.md, 80),
-                    sliver: _GroupedHistoryList(history: history, c: c),
-                  ),
-                ],
-              ],
-            );
-          },
-        ),
-      ),
-    );
   }
 }
 
-class _FreshWorkoutHistoryScreen extends StatelessWidget {
+class _FreshWorkoutHistoryScreen extends StatefulWidget {
   const _FreshWorkoutHistoryScreen({this.onStartWorkout});
   final void Function(String name, List<WorkoutExercise> exercises)?
       onStartWorkout;
 
   @override
+  State<_FreshWorkoutHistoryScreen> createState() =>
+      _FreshWorkoutHistoryScreenState();
+}
+
+class _FreshWorkoutHistoryScreenState
+    extends State<_FreshWorkoutHistoryScreen> {
+  String _query = '';
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  bool _matchesQuery(CompletedWorkout w) {
+    if (_query.trim().isEmpty) return true;
+    final q = _query.toLowerCase();
+    if (w.routineName.toLowerCase().contains(q)) return true;
+    for (final ex in w.exercises) {
+      if (ex.name.toLowerCase().contains(q)) return true;
+      if (ex.muscle.toLowerCase().contains(q)) return true;
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final onStartWorkout = widget.onStartWorkout;
+    final c = Theme.of(context).extension<AppColors>()!;
     return ValueListenableBuilder<List<CompletedWorkout>>(
       valueListenable: WorkoutHistoryStore.history,
-      builder: (context, history, _) {
+      builder: (context, fullHistory, _) {
+        final history =
+            fullHistory.where(_matchesQuery).toList();
         final totalVolume =
             history.fold<double>(0, (sum, w) => sum + w.totalVolume);
         final totalSets = history.fold<int>(0, (sum, w) => sum + w.doneSets);
@@ -128,11 +86,73 @@ class _FreshWorkoutHistoryScreen extends StatelessWidget {
             children: [
               VeltTopBar(
                 title: 'Workout history',
-                subtitle: '${history.length} completed sessions',
+                subtitle: _query.isEmpty
+                    ? '${fullHistory.length} completed sessions'
+                    : '${history.length} of ${fullHistory.length} match',
                 onBack: () => Navigator.pop(context),
-                trailing: VeltPill('${history.length}', accent: true),
+                trailing: VeltPill(
+                  _query.isEmpty
+                      ? '${fullHistory.length}'
+                      : '${history.length}',
+                  accent: true,
+                ),
               ),
               const SizedBox(height: 14),
+              if (fullHistory.length >= 6) ...[
+                Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: c.surfaceElevated,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(color: c.divider),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.search_rounded,
+                          color: c.textTertiary, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: (v) => setState(() => _query = v),
+                          cursorColor: c.accentIron,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: c.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Search routine, exercise, muscleâ€¦',
+                            hintStyle: TextStyle(
+                              fontFamily: 'Inter',
+                              color: c.textTertiary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            border: InputBorder.none,
+                            isCollapsed: true,
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ),
+                      ),
+                      if (_query.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            _searchCtrl.clear();
+                            setState(() => _query = '');
+                            HapticFeedback.selectionClick();
+                          },
+                          child: Icon(Icons.close_rounded,
+                              color: c.textTertiary, size: 18),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -167,22 +187,244 @@ class _FreshWorkoutHistoryScreen extends StatelessWidget {
               ),
               const VeltSection(label: 'Recent sessions'),
               if (history.isEmpty)
-                const VeltPanel(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 28),
-                    child: Center(child: VeltLabel('No workouts yet')),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      vertical: 28, horizontal: 24),
+                  decoration: BoxDecoration(
+                    color: c.surfaceElevated,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(color: c.divider),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const VeltEmptyArt(
+                          kind: EmptyArtKind.notebook, size: 120),
+                      const SizedBox(height: 12),
+                      Text('Your record book is empty',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: c.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.2,
+                          )),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Finish your first session and it lands here.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          color: c.textSecondary,
+                          fontSize: 12.5,
+                          height: 1.45,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 )
-              else
-                for (final workout in history.take(24)) ...[
-                  _FreshWorkoutHistoryItem(
-                      workout: workout, onStartWorkout: onStartWorkout),
-                  const SizedBox(height: 8),
-                ],
+              else ...[
+                () {
+                  final isPro = ProGate.has(ProFeature.unlimitedHistory);
+                  final cutoff = DateTime.now().subtract(
+                      const Duration(days: FreeLimits.historyDays));
+                  final visible = isPro
+                      ? history
+                      : history
+                          .where((w) => w.completedAt.isAfter(cutoff))
+                          .toList();
+                  final hidden = history.length - visible.length;
+
+                  // Group by year-month â†’ sticky-style headers
+                  final groups = <String, List<CompletedWorkout>>{};
+                  for (final w in visible) {
+                    final key = '${w.completedAt.year}-${w.completedAt.month}';
+                    groups.putIfAbsent(key, () => []).add(w);
+                  }
+                  final groupKeys = groups.keys.toList();
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (int g = 0; g < groupKeys.length; g++) ...[
+                        if (g > 0) const SizedBox(height: 18),
+                        _MonthHeader(
+                          workouts: groups[groupKeys[g]]!,
+                        ),
+                        const SizedBox(height: 10),
+                        for (final workout in groups[groupKeys[g]]!) ...[
+                          _FreshWorkoutHistoryItem(
+                              workout: workout,
+                              onStartWorkout: onStartWorkout),
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                      if (!isPro && hidden > 0) ...[
+                        const SizedBox(height: 8),
+                        _HistoryProUpsell(
+                            hiddenCount: hidden),
+                      ],
+                    ],
+                  );
+                }(),
+              ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _MonthHeader extends StatelessWidget {
+  const _MonthHeader({required this.workouts});
+  final List<CompletedWorkout> workouts;
+
+  static const _months = [
+    'JAN','FEB','MAR','APR','MAY','JUN',
+    'JUL','AUG','SEP','OCT','NOV','DEC',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).extension<AppColors>()!;
+    final m = workouts.first.completedAt.month;
+    final y = workouts.first.completedAt.year;
+    final totalVolume =
+        workouts.fold<double>(0, (a, w) => a + w.totalVolume);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Row(
+        children: [
+          Text(
+            '${_months[m - 1]} $y',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              color: c.accentIron,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.6,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Container(
+              height: 1,
+              color: c.divider.withValues(alpha: .5),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            '${workouts.length} session${workouts.length == 1 ? '' : 's'} Â· '
+            '${WeightUnit.formatVolume(totalVolume)}',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              color: c.textTertiary,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryProUpsell extends StatelessWidget {
+  const _HistoryProUpsell({required this.hiddenCount});
+  final int hiddenCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).extension<AppColors>()!;
+    return GestureDetector(
+      onTap: () => ProGate.upsell(context,
+          feature: ProFeature.unlimitedHistory),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              c.surfaceElevated,
+              c.accentIron.withValues(alpha: .18),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: c.accentIron.withValues(alpha: .4)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: c.accentIron,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.lock_open_rounded,
+                  color: c.accentIron.computeLuminance() > .55
+                      ? c.ink
+                      : Colors.white,
+                  size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$hiddenCount more workouts in your archive',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Pro unlocks your full history, forever.',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: c.accentIron,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'PRO',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: c.accentIron.computeLuminance() > .55
+                      ? c.ink
+                      : Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -198,14 +440,9 @@ class _FreshWorkoutHistoryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = Theme.of(context).extension<AppColors>()!;
     final d = workout.completedAt;
-    final subtitle =
-        '${_freshMonth(d.month)} ${d.day} · ${workout.durationLabel} · ${workout.doneSets} sets';
-    return VeltRowCard(
-      icon: workout.routineName.characters.first.toUpperCase(),
-      title: workout.routineName,
-      subtitle: subtitle,
-      trailing: VeltPill(workout.volumeLabel, accent: true),
+    return GestureDetector(
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
@@ -220,11 +457,167 @@ class _FreshWorkoutHistoryItem extends StatelessWidget {
           ),
         ),
       ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: c.surfaceElevated,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: c.divider),
+        ),
+        child: Row(
+          children: [
+            // Date pill
+            Container(
+              width: 44,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              decoration: BoxDecoration(
+                color: c.surfaceHigh,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${d.day}',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _freshMonth(d.month).toUpperCase(),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textTertiary,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    workout.routineName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${workout.durationLabel} Â· ${workout.doneSets} sets',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textTertiary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _ExerciseSparkline(workout: workout, c: c),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  workout.volumeLabel,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: c.accentIron,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.2,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  'volume',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: c.textTertiary,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-// ── Stats strip ───────────────────────────────────────────────
+/// Mini horizontal bar chart â€” one tiny bar per exercise in the workout.
+/// Bar height = relative volume of that exercise within the session;
+/// fully-done exercises are amber, partial = muted.
+class _ExerciseSparkline extends StatelessWidget {
+  const _ExerciseSparkline({required this.workout, required this.c});
+  final CompletedWorkout workout;
+  final AppColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    final exs = workout.exercises;
+    if (exs.isEmpty) return const SizedBox.shrink();
+    final vols = exs.map((e) {
+      return e.sets
+          .where((s) => s.isDone && s.weight > 0)
+          .fold<double>(0, (a, s) => a + s.weight * s.reps);
+    }).toList();
+    final maxVol = vols.fold<double>(0, (a, v) => v > a ? v : a);
+    if (maxVol <= 0) return const SizedBox.shrink();
+    return SizedBox(
+      height: 18,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (int i = 0; i < exs.length && i < 12; i++) ...[
+            Expanded(
+              child: Container(
+                height: (vols[i] / maxVol * 16).clamp(2.0, 16.0),
+                margin: EdgeInsets.only(right: i < exs.length - 1 ? 3 : 0),
+                decoration: BoxDecoration(
+                  color: vols[i] > 0
+                      ? c.accentIron.withValues(alpha: .55)
+                      : c.divider,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+          // If more exercises than we render bars for, fill remaining space
+          if (exs.length > 12) const Expanded(flex: 0, child: SizedBox()),
+        ],
+      ),
+    );
+  }
+}
+
+// â”€â”€ Stats strip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _StatsStrip extends StatelessWidget {
   const _StatsStrip({required this.history, required this.c});
   final List<CompletedWorkout> history;
@@ -311,7 +704,7 @@ class _StripDivider extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox(width: 8);
 }
 
-// ── Grouped history list ──────────────────────────────────────
+// â”€â”€ Grouped history list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _GroupedHistoryList extends StatelessWidget {
   const _GroupedHistoryList({required this.history, required this.c});
   final List<CompletedWorkout> history;
@@ -399,7 +792,7 @@ class _GroupedHistoryList extends StatelessWidget {
   }
 }
 
-// ── Individual history card ───────────────────────────────────
+// â”€â”€ Individual history card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _WorkoutHistoryCard extends StatelessWidget {
   const _WorkoutHistoryCard({required this.workout, required this.c});
   final CompletedWorkout workout;
@@ -510,7 +903,7 @@ class _WorkoutHistoryCard extends StatelessWidget {
   }
 }
 
-// ── PR computation helper ─────────────────────────────────────
+// â”€â”€ PR computation helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 List<({String exercise, double weight, int reps})> _prsFor(CompletedWorkout w) {
   final history = WorkoutHistoryStore.history.value;
   final prevBests = <String, double>{};
@@ -559,7 +952,7 @@ String _freshMonth(int m) {
   return names[(m - 1).clamp(0, 11)];
 }
 
-// ── Workout Detail Screen ─────────────────────────────────────
+// â”€â”€ Workout Detail Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class WorkoutDetailScreen extends StatefulWidget {
   const WorkoutDetailScreen({
     super.key,
@@ -567,7 +960,7 @@ class WorkoutDetailScreen extends StatefulWidget {
     this.onRepeat,
   });
   final CompletedWorkout workout;
-  /// Optional — when provided, a "Repeat workout" CTA appears. Called with
+  /// Optional â€” when provided, a "Repeat workout" CTA appears. Called with
   /// the source workout so the caller can build a fresh template from it.
   final void Function(CompletedWorkout source)? onRepeat;
 
@@ -688,7 +1081,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
     return _FreshWorkoutDetailScreen(
       workout: w,
-      dateText: '$dateStr · $timeStr',
+      dateText: '$dateStr Â· $timeStr',
       prs: prs,
       note: _note,
       onEditNote: () => _editNote(c),
@@ -699,292 +1092,6 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               Navigator.of(context).pop();
               widget.onRepeat!(w);
             },
-    );
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // ── Sticky header ──────────────────────────
-            Container(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.screenH,
-                  AppSpacing.sm, AppSpacing.screenH, AppSpacing.md),
-              decoration: BoxDecoration(
-                color: c.surface,
-                border: Border(
-                    bottom: BorderSide(
-                        color: c.divider.withValues(alpha: 0.6), width: 0.5)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(0, 6, 16, 6),
-                        child: Icon(Icons.arrow_back_ios_new_rounded,
-                            size: 16, color: c.textSecondary),
-                      ),
-                    ),
-                    const Spacer(),
-                    GhostButton(
-                      label: 'Share',
-                      onPressed: () {},
-                      height: 32,
-                    ),
-                  ]),
-                  const SizedBox(height: 6),
-                  Text(
-                    'COMPLETED WORKOUT',
-                    style: AppTypography.caption(c.accentIron).copyWith(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.9),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    w.routineName,
-                    style: AppTypography.displayL(c.textPrimary).copyWith(
-                        fontSize: 26, letterSpacing: -0.8, height: 1.1),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '$dateStr · $timeStr',
-                    style: AppTypography.bodyS(c.textTertiary)
-                        .copyWith(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-
-            // ── Scrollable body ────────────────────────
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screenH, AppSpacing.lg, AppSpacing.screenH, 80),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 2×2 stats grid
-                    Row(children: [
-                      Expanded(
-                          child: _DetailStatTile(
-                              label: 'Duration', value: w.durationLabel, c: c)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: _DetailStatTile(
-                              label: 'Volume', value: w.volumeLabel, c: c)),
-                    ]),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Expanded(
-                          child: _DetailStatTile(
-                              label: 'Sets', value: '${w.doneSets}', c: c)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: _DetailStatTile(
-                              label: 'PRs',
-                              value: '$prCount',
-                              c: c,
-                              accent: prCount > 0)),
-                    ]),
-
-                    // Avg rest pill
-                    if (w.avgRestSecs > 0) ...[
-                      const SizedBox(height: 12),
-                      Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: c.surfaceHigh,
-                            borderRadius: BorderRadius.circular(AppRadius.full),
-                            border: Border.all(
-                                color: c.divider.withValues(alpha: 0.5)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.timer_outlined,
-                                  size: 12, color: c.textSecondary),
-                              const SizedBox(width: 5),
-                              Text.rich(
-                                TextSpan(
-                                  style: AppTypography.bodyS(c.textSecondary)
-                                      .copyWith(fontSize: 12),
-                                  children: [
-                                    const TextSpan(text: 'Avg rest: '),
-                                    TextSpan(
-                                      text: '${w.avgRestSecs}s',
-                                      style: TextStyle(
-                                          color: c.textPrimary,
-                                          fontWeight: FontWeight.w700),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-
-                    // PR callout section
-                    if (prs.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Text(
-                        '${prs.length} NEW PERSONAL RECORD${prs.length > 1 ? 'S' : ''}',
-                        style: AppTypography.caption(c.textTertiary).copyWith(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8),
-                      ),
-                      const SizedBox(height: 8),
-                      ...prs.map((pr) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: c.accentIron.withValues(alpha: 0.08),
-                                border: Border.all(
-                                    color: c.accentIron.withValues(alpha: 0.3)),
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.md),
-                              ),
-                              child: Row(children: [
-                                Container(
-                                  width: 30,
-                                  height: 30,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: c.accentIron.withValues(alpha: 0.18),
-                                  ),
-                                  child: Icon(Icons.emoji_events_rounded,
-                                      size: 14, color: c.accentIron),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                    child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(pr.exercise,
-                                        style:
-                                            AppTypography.bodyS(c.textPrimary)
-                                                .copyWith(
-                                                    fontSize: 13,
-                                                    fontWeight:
-                                                        FontWeight.w700)),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${WeightUnit.format(pr.weight)} × ${pr.reps}',
-                                      style: AppTypography.bodyS(c.accentIron)
-                                          .copyWith(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              fontFeatures: [
-                                            const FontFeature.tabularFigures()
-                                          ]),
-                                    ),
-                                  ],
-                                )),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 7, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: c.accentIron,
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.full),
-                                  ),
-                                  child: Text('NEW PR',
-                                      style: AppTypography.caption(Colors.white)
-                                          .copyWith(
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.w800)),
-                                ),
-                              ]),
-                            ),
-                          )),
-                    ],
-
-                    // Session note
-                    const SizedBox(height: 24),
-                    Row(children: [
-                      Expanded(
-                        child: Text(
-                          'SESSION NOTE',
-                          style: AppTypography.caption(c.textTertiary).copyWith(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => _editNote(c),
-                        child: Text(
-                          _note.isEmpty ? 'Add' : 'Edit',
-                          style: AppTypography.bodyS(c.accentIron).copyWith(
-                              fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 8),
-                    GestureDetector(
-                      onTap: () => _editNote(c),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: c.surfaceElevated,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(
-                              color: c.divider.withValues(alpha: 0.5)),
-                        ),
-                        child: _note.isEmpty
-                            ? Text(
-                                'Tap to add a session note…',
-                                style: AppTypography.bodyS(c.textTertiary)
-                                    .copyWith(fontSize: 13, height: 1.5),
-                              )
-                            : Text(
-                                '"$_note"',
-                                style: AppTypography.bodyS(c.textSecondary)
-                                    .copyWith(
-                                        fontSize: 13,
-                                        height: 1.55,
-                                        fontStyle: FontStyle.italic),
-                              ),
-                      ),
-                    ),
-
-                    // Exercises
-                    const SizedBox(height: 24),
-                    Text(
-                      'EXERCISES',
-                      style: AppTypography.caption(c.textTertiary).copyWith(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8),
-                    ),
-                    const SizedBox(height: 10),
-                    ...w.exercises.map((ex) {
-                      final prWeight = prs
-                              .where((p) => p.exercise == ex.name)
-                              .map((p) => p.weight)
-                              .firstOrNull ??
-                          0.0;
-                      return _ExerciseDetailCard(
-                          ex: ex, c: c, prWeight: prWeight);
-                    }),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1020,7 +1127,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   }
 }
 
-// ── 2×2 stat tile (design-matching) ──────────────────────────
+// â”€â”€ 2Ã—2 stat tile (design-matching) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _FreshWorkoutDetailScreen extends StatelessWidget {
   const _FreshWorkoutDetailScreen({
     required this.workout,
@@ -1160,7 +1267,7 @@ class _FreshWorkoutExerciseSummary extends StatelessWidget {
     final summary = done
         .map((set) =>
             '${set.weight == 0 ? 'BW' : WeightUnit.format(set.weight)} x ${set.reps}')
-        .join(' · ');
+        .join(' Â· ');
 
     return VeltRowCard(
       icon: exercise.name.characters.first.toUpperCase(),
@@ -1226,7 +1333,7 @@ class _DetailStatTile extends StatelessWidget {
   }
 }
 
-// ── Exercise card with type-badge | w×r | trophy/check ───────
+// â”€â”€ Exercise card with type-badge | wÃ—r | trophy/check â”€â”€â”€â”€â”€â”€â”€
 class _ExerciseDetailCard extends StatelessWidget {
   const _ExerciseDetailCard({
     required this.ex,
@@ -1256,7 +1363,7 @@ class _ExerciseDetailCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header → tappable → ExerciseDetailScreen
+            // Header â†’ tappable â†’ ExerciseDetailScreen
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
@@ -1304,7 +1411,7 @@ class _ExerciseDetailCard extends StatelessWidget {
               ),
             ),
 
-            // Set rows: 32px badge | w×r | trophy/check
+            // Set rows: 32px badge | wÃ—r | trophy/check
             ...doneSets.asMap().entries.map((e) {
               final i = e.key;
               final s = e.value;
@@ -1379,8 +1486,8 @@ class _ExerciseDetailCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       s.weight > 0
-                          ? '${WeightUnit.format(s.weight)} × ${s.reps}'
-                          : 'BW × ${s.reps}',
+                          ? '${WeightUnit.format(s.weight)} Ã— ${s.reps}'
+                          : 'BW Ã— ${s.reps}',
                       style: AppTypography.bodyS(c.textPrimary).copyWith(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
@@ -1451,7 +1558,7 @@ class _InlineTag extends StatelessWidget {
   }
 }
 
-// ── Empty state ───────────────────────────────────────────────
+// â”€â”€ Empty state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _EmptyHistory extends StatelessWidget {
   const _EmptyHistory({required this.c});
   final AppColors c;

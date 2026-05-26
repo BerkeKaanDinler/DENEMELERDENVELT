@@ -1,18 +1,24 @@
-// VELT — Exercise Library
+﻿// VELT â€” Exercise Library
 // Browse all 80+ exercises with muscle/equipment filters, live search,
 // and a detail sheet showing instructions, tips, and "Start as quick set".
 //
-// Used from Train → Library tab.
+// Used from Train â†’ Library tab.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../theme/velt_tokens.dart';
+import '../theme/velt_spacing.dart';
+import '../widgets/velt/components.dart' as v;
+import '../widgets/velt/velt_aura.dart';
+import '../widgets/velt/velt_grain.dart';
 import '../data/exercise_library.dart';
 import '../models/workout.dart' show WorkoutExercise;
+import 'velt/velt_exercise_detail_screen.dart';
 import '../widgets/set_row.dart' show SetRowData, SetType;
-import '../widgets/shared_widgets.dart' show VeltFilterChip;
 
 class ExerciseLibraryScreen extends StatefulWidget {
   const ExerciseLibraryScreen({super.key, this.onStartWorkout});
@@ -29,6 +35,7 @@ class ExerciseLibraryScreen extends StatefulWidget {
 class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   String _muscle = 'All';
   String _equipment = 'All';
+  String _difficulty = 'All';
   String _query = '';
   final _searchCtrl = TextEditingController();
 
@@ -44,13 +51,39 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     final results = filterExercises(
       muscle: _muscle,
       equipment: _equipment,
+      difficulty: _difficulty,
       query: _query,
     );
     final isBrowsing = _muscle == 'All' && _query.isEmpty;
 
+    final vc = VeltColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
+      backgroundColor: vc.bg,
+      body: Stack(children: [
+        // Cached backdrop
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: Stack(children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [vc.paperHi, vc.bg],
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned.fill(
+                  child: VeltAura(x: 0.88, y: 0.12, size: 760)),
+              Positioned.fill(
+                  child: VeltGrain(opacity: dark ? 0.08 : 0.14, seed: 13)),
+            ]),
+          ),
+        ),
+        SafeArea(
         bottom: false,
         child: CustomScrollView(
           slivers: [
@@ -68,8 +101,12 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                 ),
               ),
             ),
-            // Active filter chip when a muscle is selected
-            if (_muscle != 'All' || _equipment != 'All')
+            // Active filter chip(s) + persistent "Clear all" â€” visible
+            // whenever any filter or query narrows the library.
+            if (_muscle != 'All' ||
+                _equipment != 'All' ||
+                _difficulty != 'All' ||
+                _query.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -77,14 +114,32 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                   child: _ActiveFilterRow(
                     muscle: _muscle,
                     equipment: _equipment,
+                    difficulty: _difficulty,
+                    hasQuery: _query.isNotEmpty,
                     c: c,
                     onClearMuscle: () => setState(() => _muscle = 'All'),
                     onClearEquipment: () =>
                         setState(() => _equipment = 'All'),
+                    onClearDifficulty: () =>
+                        setState(() => _difficulty = 'All'),
+                    onClearQuery: () => setState(() {
+                      _query = '';
+                      _searchCtrl.clear();
+                    }),
+                    onClearAll: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _muscle = 'All';
+                        _equipment = 'All';
+                        _difficulty = 'All';
+                        _query = '';
+                        _searchCtrl.clear();
+                      });
+                    },
                   ),
                 ),
               ),
-            // Muscle grid — only when browsing all
+            // Muscle grid â€” only when browsing all
             if (isBrowsing)
               SliverToBoxAdapter(
                 child: Padding(
@@ -146,6 +201,29 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                 ),
               ),
             ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.screenH, 12, 0, 0),
+                child: _SectionHeading(
+                  'Difficulty',
+                  c: c,
+                  padding: const EdgeInsets.only(right: AppSpacing.screenH),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.screenH, 10, 0, 4),
+                child: _ChipRow(
+                  values: kDifficulties,
+                  selected: _difficulty,
+                  onTap: (v) => setState(() => _difficulty = v),
+                  dim: true,
+                ),
+              ),
+            ),
             // Results header
             if (!isBrowsing || _equipment != 'All')
               SliverToBoxAdapter(
@@ -190,6 +268,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           ],
         ),
       ),
+      ]),
     );
   }
 
@@ -210,18 +289,18 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   void _openDetail(VeltExercise e) {
     HapticFeedback.selectionClick();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _ExerciseDetailSheet(
-        exercise: e,
-        onStart: widget.onStartWorkout == null
-            ? null
-            : () {
-                Navigator.of(context).pop();
-                _startSingleExercise(e);
-              },
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => VeltExerciseDetailScreen(
+          exercise: e,
+          onAddToWorkout: widget.onStartWorkout == null
+              ? null
+              : () {
+                  Navigator.of(context).pop();
+                  _startSingleExercise(e);
+                },
+        ),
       ),
     );
   }
@@ -243,7 +322,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   }
 }
 
-// ── Header ─────────────────────────────────────────────────────
+// â”€â”€ Header (Claude Design "03 Â· Library") â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _Header extends StatelessWidget {
   const _Header({required this.count, required this.c, required this.muscle});
   final int count;
@@ -252,27 +331,37 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final vc = VeltColors.of(context);
+    final isAll = muscle == 'All';
+    final eyebrowText = isAll
+        ? 'Library Â· ${kExerciseLibrary.length} exercises Â· cued form'
+        : 'Library Â· $muscle Â· $count exercises';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenH, AppSpacing.lg, AppSpacing.screenH, 4),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            muscle == 'All' ? 'Exercise Library' : muscle,
-            style: AppTypography.displayL(c.textPrimary).copyWith(
-              fontSize: 32,
-              height: 1.04,
-              letterSpacing: -0.8,
+            eyebrowText.toUpperCase(),
+            style: TextStyle(
+              fontFamily: 'IBM Plex Mono',
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.6,
+              color: vc.gold,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
-            muscle == 'All'
-                ? '${kExerciseLibrary.length} exercises • detailed form cues'
-                : '$count ${muscle.toLowerCase()} exercise${count == 1 ? '' : 's'}',
-            style: AppTypography.bodyS(c.textTertiary)
-                .copyWith(fontSize: 13, height: 1),
+            isAll ? 'Find a lift.' : muscle,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w900,
+              fontSize: 44,
+              height: 0.95,
+              letterSpacing: -1.76, // -0.04em on 44px
+              color: vc.ink,
+            ),
           ),
         ],
       ),
@@ -280,7 +369,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-// ── Search ─────────────────────────────────────────────────────
+// â”€â”€ Search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _SearchField extends StatelessWidget {
   const _SearchField({
     required this.controller,
@@ -312,7 +401,7 @@ class _SearchField extends StatelessWidget {
               cursorColor: c.accentIron,
               style: AppTypography.bodyM(c.textPrimary).copyWith(fontSize: 14),
               decoration: InputDecoration(
-                hintText: 'Search exercises…',
+                hintText: 'Search exercisesâ€¦',
                 hintStyle: AppTypography.bodyM(c.textTertiary)
                     .copyWith(fontSize: 14),
                 isCollapsed: true,
@@ -336,7 +425,7 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-// ── Section heading ─────────────────────────────────────────────
+// â”€â”€ Section heading â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _SectionHeading extends StatelessWidget {
   const _SectionHeading(this.text, {required this.c, this.padding});
   final String text;
@@ -361,7 +450,13 @@ class _SectionHeading extends StatelessWidget {
   }
 }
 
-// ── Muscle tile (browse grid) ───────────────────────────────────
+// Shared: 11 muscle SVG IDs (5 are non-svg fallback like 'Traps','Rear Delts')
+const Set<String> kMuscleSvgIds = {
+  'chest','back','shoulders','biceps','triceps','forearms',
+  'core','quads','hamstrings','glutes','calves',
+};
+
+// â”€â”€ Muscle tile (browse grid) â€” Whoop-style data card â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _MuscleTile extends StatelessWidget {
   const _MuscleTile({
     required this.muscle,
@@ -376,62 +471,96 @@ class _MuscleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hue = _muscleColor(muscle, c);
+    final vc = VeltColors.of(context);
+    final id = kMuscleSvgIds.contains(muscle.toLowerCase())
+        ? muscle.toLowerCase()
+        : null;
     return Material(
-      color: Colors.transparent,
+      color: vc.paper,
+      borderRadius: BorderRadius.circular(VeltRadius.card),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(VeltRadius.card),
         onTap: onTap,
-        child: Ink(
-          padding: const EdgeInsets.all(10),
+        child: Container(
           decoration: BoxDecoration(
-            color: c.surfaceElevated,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: c.divider),
+            border: Border.all(color: vc.line),
+            borderRadius: BorderRadius.circular(VeltRadius.card),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Stack(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: hue.withValues(alpha: .16),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: hue.withValues(alpha: .35)),
+              // Watermark SVG monogram top-right (subtle, decorative)
+              if (id != null)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Opacity(
+                    opacity: 0.32,
+                    child: SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: SvgPicture.asset(
+                        'assets/muscles/$id.svg',
+                        colorFilter: ColorFilter.mode(
+                            vc.inkDim, BlendMode.srcIn),
+                      ),
+                    ),
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: Icon(_muscleIcon(muscle), color: hue, size: 16),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    muscle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: c.textPrimary,
-                      fontSize: 12.5,
-                      height: 1.1,
-                      fontWeight: FontWeight.w900,
+              // Content
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Spacer(),
+                    Text(
+                      muscle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: vc.ink,
+                        fontSize: 15,
+                        height: 1.0,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.4,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$count',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: c.textTertiary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '$count',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: vc.ink,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            height: 1,
+                            letterSpacing: -0.6,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(
+                            'moves',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: vc.inkDim,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -441,49 +570,76 @@ class _MuscleTile extends StatelessWidget {
   }
 }
 
-IconData _muscleIcon(String m) {
-  switch (m) {
-    case 'Chest':       return Icons.shield_outlined;
-    case 'Back':        return Icons.swap_vert_rounded;
-    case 'Shoulders':
-    case 'Rear Delts':
-    case 'Traps':       return Icons.architecture_outlined;
-    case 'Quads':
-    case 'Hamstrings':
-    case 'Glutes':
-    case 'Calves':      return Icons.directions_run_rounded;
-    case 'Biceps':
-    case 'Triceps':
-    case 'Forearms':    return Icons.front_hand_outlined;
-    case 'Core':        return Icons.center_focus_strong_rounded;
-    default:            return Icons.fitness_center_rounded;
-  }
-}
-
-// ── Active filter row ───────────────────────────────────────────
+// â”€â”€ Active filter row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _ActiveFilterRow extends StatelessWidget {
   const _ActiveFilterRow({
     required this.muscle,
     required this.equipment,
+    required this.difficulty,
+    required this.hasQuery,
     required this.c,
     required this.onClearMuscle,
     required this.onClearEquipment,
+    required this.onClearDifficulty,
+    required this.onClearQuery,
+    required this.onClearAll,
   });
   final String muscle;
   final String equipment;
+  final String difficulty;
+  final bool hasQuery;
   final AppColors c;
   final VoidCallback onClearMuscle;
   final VoidCallback onClearEquipment;
+  final VoidCallback onClearDifficulty;
+  final VoidCallback onClearQuery;
+  final VoidCallback onClearAll;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+    final activeCount = (muscle != 'All' ? 1 : 0) +
+        (equipment != 'All' ? 1 : 0) +
+        (difficulty != 'All' ? 1 : 0) +
+        (hasQuery ? 1 : 0);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (muscle != 'All') _Tag(muscle, onClear: onClearMuscle, c: c),
-        if (equipment != 'All')
-          _Tag(equipment, onClear: onClearEquipment, c: c),
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (hasQuery) _Tag('Search', onClear: onClearQuery, c: c),
+              if (muscle != 'All') _Tag(muscle, onClear: onClearMuscle, c: c),
+              if (equipment != 'All')
+                _Tag(equipment, onClear: onClearEquipment, c: c),
+              if (difficulty != 'All')
+                _Tag(difficulty, onClear: onClearDifficulty, c: c),
+            ],
+          ),
+        ),
+        if (activeCount > 0) ...[
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: onClearAll,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Text(
+                'Clear all',
+                style: TextStyle(
+                  fontFamily: 'IBM Plex Mono',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                  color: c.textSecondary,
+                  decoration: TextDecoration.underline,
+                  decorationColor: c.textSecondary.withValues(alpha: 0.5),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -526,7 +682,7 @@ class _Tag extends StatelessWidget {
   }
 }
 
-// ── Chip row ───────────────────────────────────────────────────
+// â”€â”€ Chip row â€” Claude Design pill style â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _ChipRow extends StatelessWidget {
   const _ChipRow({
     required this.values,
@@ -542,13 +698,13 @@ class _ChipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 34,
+      height: 36,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.only(right: AppSpacing.screenH),
+        padding: const EdgeInsets.only(right: 20),
         itemCount: values.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 6),
-        itemBuilder: (_, i) => VeltFilterChip(
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => _VPill(
           label: values[i],
           active: values[i] == selected,
           onTap: () => onTap(values[i]),
@@ -558,7 +714,45 @@ class _ChipRow extends StatelessWidget {
   }
 }
 
-// ── Exercise row ───────────────────────────────────────────────
+class _VPill extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  const _VPill({required this.label, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    return Material(
+      color: active ? c.gold : Colors.transparent,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            border:
+                active ? null : Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.1,
+              color: active ? c.goldInk : c.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// â”€â”€ Exercise row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _ExerciseRow extends StatelessWidget {
   const _ExerciseRow({
     required this.exercise,
@@ -601,7 +795,7 @@ class _ExerciseRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${exercise.equipment} • ${exercise.mechanic} • ${exercise.difficulty}',
+                      '${exercise.equipment} â€¢ ${exercise.mechanic} â€¢ ${exercise.difficulty}',
                       style: AppTypography.bodyS(c.textTertiary).copyWith(
                           fontSize: 11.5, height: 1.1),
                     ),
@@ -625,77 +819,42 @@ class _MuscleBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hue = _muscleColor(muscle, c);
+    final vc = VeltColors.of(context);
+    final id = muscle.toLowerCase();
+    final hasSvg = kMuscleSvgIds.contains(id);
     return Container(
-      width: 44,
-      height: 44,
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
-        color: hue.withValues(alpha: .14),
+        color: vc.bg,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: hue.withValues(alpha: .32)),
+        border: Border.all(color: vc.line),
       ),
       alignment: Alignment.center,
-      child: Text(
-        _muscleAbbr(muscle),
-        style: TextStyle(
-          fontFamily: 'Inter',
-          color: hue,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.4,
-        ),
-      ),
+      child: hasSvg
+          ? SizedBox(
+              width: 22,
+              height: 22,
+              child: SvgPicture.asset(
+                'assets/muscles/$id.svg',
+                colorFilter: ColorFilter.mode(vc.ink, BlendMode.srcIn),
+              ),
+            )
+          : Text(
+              muscle.substring(0, muscle.length < 2 ? 1 : 2).toLowerCase(),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: vc.ink,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.4,
+              ),
+            ),
     );
   }
 }
 
-String _muscleAbbr(String m) {
-  switch (m) {
-    case 'Chest':       return 'CHE';
-    case 'Back':        return 'BCK';
-    case 'Shoulders':   return 'SHL';
-    case 'Rear Delts':  return 'RDL';
-    case 'Quads':       return 'QDS';
-    case 'Hamstrings':  return 'HAM';
-    case 'Glutes':      return 'GLT';
-    case 'Calves':      return 'CLV';
-    case 'Biceps':      return 'BIC';
-    case 'Triceps':     return 'TRI';
-    case 'Core':        return 'COR';
-    case 'Traps':       return 'TRP';
-    case 'Forearms':    return 'FRM';
-    default:            return m.substring(0, 3).toUpperCase();
-  }
-}
-
-Color _muscleColor(String m, AppColors c) {
-  switch (m) {
-    case 'Chest':
-    case 'Front Delts':
-      return const Color(0xFFD97706);
-    case 'Back':
-    case 'Rear Delts':
-    case 'Traps':
-      return const Color(0xFF3B82F6);
-    case 'Shoulders':
-      return const Color(0xFFA855F7);
-    case 'Quads':
-    case 'Hamstrings':
-    case 'Glutes':
-    case 'Calves':
-      return const Color(0xFF10B981);
-    case 'Biceps':
-    case 'Triceps':
-    case 'Forearms':
-      return const Color(0xFFEF4444);
-    case 'Core':
-      return const Color(0xFFF59E0B);
-    default:
-      return c.accentIron;
-  }
-}
-
-// ── Empty state ────────────────────────────────────────────────
+// â”€â”€ Empty state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _EmptyView extends StatelessWidget {
   const _EmptyView({required this.c, required this.onReset});
   final AppColors c;
@@ -747,200 +906,7 @@ class _EmptyView extends StatelessWidget {
   }
 }
 
-// ── Detail sheet ───────────────────────────────────────────────
-class _ExerciseDetailSheet extends StatelessWidget {
-  const _ExerciseDetailSheet({required this.exercise, this.onStart});
-  final VeltExercise exercise;
-  final VoidCallback? onStart;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).extension<AppColors>()!;
-    return DraggableScrollableSheet(
-      initialChildSize: 0.84,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (ctx, scroll) => Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppRadius.lg)),
-          border: Border.all(color: c.divider),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: c.divider,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                controller: scroll,
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screenH, 16, AppSpacing.screenH, 24),
-                children: [
-                  Text(exercise.name,
-                      style: AppTypography.displayM(c.textPrimary)
-                          .copyWith(fontSize: 26, letterSpacing: -0.4)),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _Pill(exercise.muscle, c.accentIron, c),
-                      _Pill(exercise.equipment, c.textSecondary, c),
-                      _Pill(exercise.mechanic, c.textSecondary, c),
-                      _Pill(exercise.difficulty, c.warningAmber, c),
-                      _Pill(exercise.force, c.textSecondary, c),
-                    ],
-                  ),
-                  if (exercise.secondary.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    _SectionLabel('Also Works', c),
-                    const SizedBox(height: 6),
-                    Text(exercise.secondary.join(' • '),
-                        style: AppTypography.bodyM(c.textSecondary)
-                            .copyWith(fontSize: 13.5)),
-                  ],
-                  const SizedBox(height: 18),
-                  _SectionLabel('How to', c),
-                  const SizedBox(height: 8),
-                  ...List.generate(exercise.instructions.length, (i) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 22,
-                            height: 22,
-                            margin: const EdgeInsets.only(top: 1),
-                            decoration: BoxDecoration(
-                              color: c.accentIron.withValues(alpha: .14),
-                              border: Border.all(
-                                  color: c.accentIron.withValues(alpha: .35)),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${i + 1}',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                color: c.accentIron,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              exercise.instructions[i],
-                              style: AppTypography.bodyM(c.textPrimary)
-                                  .copyWith(fontSize: 13.5, height: 1.5),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                  if (exercise.tips.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    _SectionLabel('Coach Tips', c),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: c.surfaceElevated,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        border: Border.all(
-                            color: c.warningAmber.withValues(alpha: .35)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final t in exercise.tips)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 6),
-                                    child: Container(
-                                      width: 5,
-                                      height: 5,
-                                      decoration: BoxDecoration(
-                                        color: c.warningAmber,
-                                        borderRadius: BorderRadius.circular(2),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      t,
-                                      style: AppTypography.bodyM(c.textPrimary)
-                                          .copyWith(
-                                              fontSize: 13, height: 1.45),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (onStart != null)
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.screenH, 8, AppSpacing.screenH, 12),
-                  child: GestureDetector(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      onStart!();
-                    },
-                    child: Container(
-                      height: AppTouchTarget.primaryButton,
-                      decoration: BoxDecoration(
-                        color: c.accentIron,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Quick start workout',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: c.accentIron.computeLuminance() > .55
-                              ? c.ink
-                              : Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+// â”€â”€ Detail sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text, this.c);
   final String text;
@@ -960,30 +926,3 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, this.color, this.c);
-  final String text;
-  final Color color;
-  final AppColors c;
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: .32)),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          color: color,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.3,
-        ),
-      ),
-    );
-  }
-}

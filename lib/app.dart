@@ -1,37 +1,47 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'services/health_service.dart';
+import 'services/notification_service.dart';
+import 'services/pro_service.dart';
+import 'screens/paywall_screen.dart';
+import 'screens/streak_resurrection_screen.dart';
+import 'screens/founding_welcome_screen.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
 import 'services/prefs_service.dart';
 import 'services/routine_store.dart';
 import 'services/workout_history_store.dart';
-import 'screens/onboarding_screen.dart';
-import 'screens/home_screen.dart';
+import 'screens/velt/velt_home_screen.dart';
+import 'screens/velt/velt_onboarding_screen.dart';
 import 'screens/train_screen.dart';
 import 'screens/active_workout_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/nutrition_screen.dart';
 import 'screens/settings_screen.dart';
 
-// ── Global theme notifier ──────────────────────────────────
+// â”€â”€ Global theme notifier â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 final ValueNotifier<String> veltThemeKey = ValueNotifier(PrefsService.theme);
 
 ThemeData _themeForKey(String key) {
   return switch (key) {
-    'slate' => AppTheme.slate,
-    'roseGold' => AppTheme.roseGold,
-    'emerald' => AppTheme.emerald,
-    'warm' => AppTheme.warmPaper,
     'iron' => AppTheme.darkIron,
+    'warm' => AppTheme.warmPaper,
+    'court' => AppTheme.courtGreen,
+    'bone' => AppTheme.boneWhite,
+    'cobalt' => AppTheme.cobaltSteel,
+    // Backward-compat: old keys map to closest new theme
+    'slate' => AppTheme.cobaltSteel,
+    'roseGold' => AppTheme.boneWhite,
+    'emerald' => AppTheme.courtGreen,
     _ => AppTheme.warmPaper,
   };
 }
 
-// ── Root widget ────────────────────────────────────────────
+// â”€â”€ Root widget â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class VeltRoot extends StatelessWidget {
   const VeltRoot({super.key});
 
@@ -50,6 +60,7 @@ class VeltRoot extends StatelessWidget {
           darkTheme: isLight ? null : data,
           themeAnimationDuration: Duration.zero,
           localizationsDelegates: const [
+            AppL10n.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -58,6 +69,17 @@ class VeltRoot extends StatelessWidget {
             Locale('en'),
             Locale('tr'),
           ],
+          // Cap Dynamic Type scaling. Editorial typography breaks layout
+          // above ~1.3× (large numbers overflow, sliver headers clip). We
+          // honour user preference up to 1.3 and clamp beyond.
+          builder: (ctx, child) {
+            final mq = MediaQuery.of(ctx);
+            final clamped = mq.textScaler.clamp(maxScaleFactor: 1.3);
+            return MediaQuery(
+              data: mq.copyWith(textScaler: clamped),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: const VeltApp(),
         );
       },
@@ -65,7 +87,7 @@ class VeltRoot extends StatelessWidget {
   }
 }
 
-// ── App shell ──────────────────────────────────────────────
+// â”€â”€ App shell â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class VeltApp extends StatefulWidget {
   const VeltApp({super.key});
 
@@ -108,6 +130,35 @@ class _VeltAppState extends State<VeltApp> {
         _lastCompletedWorkout = CompletedWorkout.fromJson(
             jsonDecode(lastJson) as Map<String, dynamic>);
       } catch (_) {}
+    }
+    // Streak resurrection â€” if a notable streak was broken, show the
+    // milestone-save screen once. Trigger after first frame so we have a
+    // valid Navigator context.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowStreakResurrection());
+  }
+
+  void _maybeShowStreakResurrection() {
+    final best = PrefsService.bestStreak;
+    final current = WorkoutHistoryStore.currentStreak;
+    // Show only if (a) we have a notable best (â‰¥7d) and (b) current is
+    // below it (i.e. the streak was broken) and (c) we haven't shown the
+    // screen already in this break period.
+    if (best >= 7 &&
+        current < best &&
+        !PrefsService.streakResurrectionShown) {
+      PrefsService.setStreakResurrectionShown(true);
+      if (mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => StreakResurrectionScreen(
+              bestStreak: best,
+              onStartFresh: () =>
+                  _startWorkout('Empty Workout', null),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -160,8 +211,47 @@ class _VeltAppState extends State<VeltApp> {
     }
     PrefsService.saveLastWorkout(jsonEncode(w.toJson()));
     WorkoutHistoryStore.add(w);
-    // Write to Apple Health — non-blocking, failures are silent
+    // Write to Apple Health â€” non-blocking, failures are silent
     HealthService.logWorkout(w);
+    // Reschedule smart notifications: rest day push, streak save, digest.
+    NotificationService.rescheduleSmartNotifications();
+    NotificationService.scheduleReengagement();
+    // Track best streak & reset resurrection prompt now that user is active again.
+    final streakNow = WorkoutHistoryStore.currentStreak;
+    if (streakNow > PrefsService.bestStreak) {
+      PrefsService.setBestStreak(streakNow);
+    }
+    if (PrefsService.streakResurrectionShown) {
+      PrefsService.setStreakResurrectionShown(false);
+    }
+    // Founding Member chain â€” fire on the FIRST workout that has any
+    // weight logged. Pure motivation moment; never repeated.
+    final count = WorkoutHistoryStore.history.value.length;
+    final hasWeightWork = w.totalVolume > 0;
+    if (count == 1 && hasWeightWork && !PrefsService.foundingChainShown) {
+      PrefsService.setFoundingChainShown(true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              fullscreenDialog: true,
+              builder: (_) => const FoundingWelcomeScreen(),
+            ),
+          );
+        }
+      });
+    }
+    // First Pro upsell after 3rd completed workout â€” high-conversion moment.
+    if (count == 3 && !ProService.isPro.value && !PrefsService.proUpsellShown) {
+      PrefsService.setProUpsellShown(true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PaywallScreen()),
+          );
+        }
+      });
+    }
     // Mark the matching routine as done so Today's Plan updates correctly
     final match = RoutineStore.routines.value
         .where((r) => r.name == w.routineName)
@@ -199,7 +289,7 @@ class _VeltAppState extends State<VeltApp> {
   @override
   Widget build(BuildContext context) {
     if (!_onboardingDone) {
-      return OnboardingScreen(onFinish: _finishOnboarding);
+      return VeltOnboardingScreen(onFinish: _finishOnboarding);
     }
 
     if (_activeWorkoutName != null) {
@@ -220,7 +310,7 @@ class _VeltAppState extends State<VeltApp> {
     }
 
     final screens = [
-      HomeScreen(
+      VeltHomeScreen(
         onStartWorkout: _startWorkout,
         onNavigate: (tab) => setState(() => _activeTab = tab),
         lastWorkout: _lastCompletedWorkout,
@@ -239,7 +329,16 @@ class _VeltAppState extends State<VeltApp> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: IndexedStack(index: _activeTab, children: screens),
+      // Each screen kept alive via IndexedStack; we add a subtle fade by
+      // animating opacity on the active screen index change via a key.
+      body: TweenAnimationBuilder<double>(
+        key: ValueKey(_activeTab),
+        tween: Tween(begin: 0.85, end: 1.0),
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        builder: (_, t, child) => Opacity(opacity: t, child: child),
+        child: IndexedStack(index: _activeTab, children: screens),
+      ),
       bottomNavigationBar: _VeltBottomNav(
         activeIndex: _activeTab,
         onTap: (i) => setState(() => _activeTab = i),
@@ -248,7 +347,7 @@ class _VeltAppState extends State<VeltApp> {
   }
 }
 
-// ── Bottom Navigation ──────────────────────────────────────
+// â”€â”€ Bottom Navigation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _VeltBottomNav extends StatelessWidget {
   const _VeltBottomNav({required this.activeIndex, required this.onTap});
   final int activeIndex;
@@ -303,20 +402,17 @@ class _VeltBottomNav extends StatelessWidget {
                       children: [
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 160),
-                          width: 25,
-                          height: 25,
+                          width: 30,
+                          height: 30,
                           decoration: BoxDecoration(
                             color: active ? c.accentIron : c.surfaceHigh,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(9),
                           ),
                           child: Center(
-                            child: CustomPaint(
-                              size: const Size(16, 16),
-                              painter: _NavIconPainter(
-                                icon: tab.icon,
-                                color: iconColor,
-                                active: active,
-                              ),
+                            child: Icon(
+                              _materialIcon(tab.icon, active),
+                              size: 18,
+                              color: iconColor,
                             ),
                           ),
                         ),
@@ -357,206 +453,37 @@ class _VeltBottomNav extends StatelessWidget {
 
 enum _NavIcon { home, train, nutrition, progress, profile }
 
+/// Map our enum to Material Symbols Rounded â€” outlined when inactive,
+/// filled when active. Smooth, consistent, scalable across themes.
+IconData _materialIcon(_NavIcon icon, bool active) {
+  switch (icon) {
+    case _NavIcon.home:
+      return active ? Icons.home_rounded : Icons.home_outlined;
+    case _NavIcon.train:
+      return active
+          ? Icons.fitness_center_rounded
+          : Icons.fitness_center_outlined;
+    case _NavIcon.nutrition:
+      return active
+          ? Icons.restaurant_rounded
+          : Icons.restaurant_outlined;
+    case _NavIcon.progress:
+      return active
+          ? Icons.insights_rounded
+          : Icons.insights_outlined;
+    case _NavIcon.profile:
+      return active
+          ? Icons.person_rounded
+          : Icons.person_outline_rounded;
+  }
+}
+
 class _NavItem {
   const _NavItem({required this.icon, required this.label});
   final _NavIcon icon;
   final String label;
 }
 
-class _NavIconPainter extends CustomPainter {
-  const _NavIconPainter({
-    required this.icon,
-    required this.color,
-    required this.active,
-  });
-  final _NavIcon icon;
-  final Color color;
-  final bool active;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = active ? PaintingStyle.fill : PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final sx = size.width / 24;
-    final sy = size.height / 24;
-    canvas.scale(sx, sy);
-
-    switch (icon) {
-      case _NavIcon.home:
-        _drawHome(canvas, paint, active, color);
-      case _NavIcon.train:
-        _drawTrain(canvas, paint, active, color);
-      case _NavIcon.nutrition:
-        _drawNutrition(canvas, paint, active, color);
-      case _NavIcon.progress:
-        _drawProgress(canvas, paint, active, color);
-      case _NavIcon.profile:
-        _drawProfile(canvas, paint, active, color);
-    }
-  }
-
-  void _drawHome(Canvas canvas, Paint p, bool active, Color c) {
-    final path = Path()
-      ..moveTo(3, 9.5)
-      ..lineTo(12, 3)
-      ..lineTo(21, 9.5)
-      ..lineTo(21, 20)
-      ..arcToPoint(const Offset(20, 21), radius: const Radius.circular(1))
-      ..lineTo(15, 21)
-      ..lineTo(15, 15)
-      ..lineTo(9, 15)
-      ..lineTo(9, 21)
-      ..lineTo(4, 21)
-      ..arcToPoint(const Offset(3, 20), radius: const Radius.circular(1))
-      ..close();
-    p.style = active ? PaintingStyle.fill : PaintingStyle.stroke;
-    p.strokeWidth = 1.6;
-    canvas.drawPath(path, p);
-  }
-
-  void _drawTrain(Canvas canvas, Paint p, bool active, Color c) {
-    final sw = active ? 2.0 : 1.5;
-    final stroke = Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = sw;
-
-    // center bar
-    canvas.drawLine(
-        const Offset(9, 12),
-        const Offset(15, 12),
-        Paint()
-          ..color = c
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = 2.2);
-    // left grip
-    final lGrip = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(5.5, 9.5, 3.5, 5), const Radius.circular(1));
-    canvas.drawRRect(lGrip, stroke);
-    // right grip
-    final rGrip = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(15, 9.5, 3.5, 5), const Radius.circular(1));
-    canvas.drawRRect(rGrip, stroke);
-    // left plate
-    final fillPaint = Paint()
-      ..color = c
-      ..style = PaintingStyle.fill;
-    final lPlate = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(2, 8, 3.5, 8), const Radius.circular(1.5));
-    if (active) {
-      canvas.drawRRect(lPlate, fillPaint);
-    } else {
-      canvas.drawRRect(lPlate, stroke);
-    }
-    // right plate
-    final rPlate = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(18.5, 8, 3.5, 8), const Radius.circular(1.5));
-    if (active) {
-      canvas.drawRRect(rPlate, fillPaint);
-    } else {
-      canvas.drawRRect(rPlate, stroke);
-    }
-  }
-
-  void _drawNutrition(Canvas canvas, Paint p, bool active, Color c) {
-    final sw = active ? 2.0 : 1.6;
-    final stroke = Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = sw;
-    // fork tines
-    canvas.drawLine(const Offset(7, 3), const Offset(7, 7.5), stroke);
-    canvas.drawLine(const Offset(5, 3), const Offset(5, 6), stroke);
-    canvas.drawLine(const Offset(9, 3), const Offset(9, 6), stroke);
-    // fork curve
-    final curvePath = Path()
-      ..moveTo(5, 6)
-      ..quadraticBezierTo(5, 8, 7, 8)
-      ..quadraticBezierTo(9, 8, 9, 6);
-    canvas.drawPath(curvePath, stroke);
-    // fork handle
-    canvas.drawLine(const Offset(7, 8), const Offset(7, 21), stroke);
-    // knife
-    final knifePath = Path()
-      ..moveTo(17, 3)
-      ..cubicTo(17, 3, 19, 5.5, 19, 9)
-      ..cubicTo(19, 11, 17.5, 12, 17, 12)
-      ..lineTo(17, 21);
-    canvas.drawPath(knifePath, stroke);
-  }
-
-  void _drawProgress(Canvas canvas, Paint p, bool active, Color c) {
-    final sw = active ? 2.0 : 1.6;
-    final stroke = Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = sw;
-    final path = Path()
-      ..moveTo(4, 18)
-      ..lineTo(8, 13)
-      ..lineTo(12, 15.5)
-      ..lineTo(17, 9)
-      ..lineTo(21, 6);
-    canvas.drawPath(path, stroke);
-    if (active) {
-      canvas.drawCircle(
-          const Offset(21, 6),
-          1.5,
-          Paint()
-            ..color = c
-            ..style = PaintingStyle.fill);
-    }
-  }
-
-  void _drawProfile(Canvas canvas, Paint p, bool active, Color c) {
-    if (active) {
-      canvas.drawCircle(
-          const Offset(12, 8),
-          4,
-          Paint()
-            ..color = c
-            ..style = PaintingStyle.fill);
-      final bodyPath = Path()
-        ..moveTo(4, 20)
-        ..quadraticBezierTo(4, 13, 12, 13)
-        ..quadraticBezierTo(20, 13, 20, 20)
-        ..close();
-      canvas.drawPath(
-          bodyPath,
-          Paint()
-            ..color = c
-            ..style = PaintingStyle.fill);
-    } else {
-      final stroke = Paint()
-        ..color = c
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6;
-      canvas.drawCircle(const Offset(12, 8), 4, stroke);
-      final bodyPath = Path()
-        ..moveTo(4, 20)
-        ..quadraticBezierTo(4, 13, 12, 13)
-        ..quadraticBezierTo(20, 13, 20, 20);
-      stroke.strokeCap = StrokeCap.round;
-      canvas.drawPath(bodyPath, stroke);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_NavIconPainter old) =>
-      old.color != color || old.active != active;
-}
-
-// ── AppTypography extension ────────────────────────────────
 extension AppColorsContext on BuildContext {
   AppColors get vColors => Theme.of(this).extension<AppColors>()!;
 }

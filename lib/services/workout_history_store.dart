@@ -1,46 +1,70 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import '../models/workout.dart' show CompletedWorkout, WorkoutExercise;
+import '../models/workout.dart' show CompletedWorkout, WorkoutExercise, WorkoutMood;
 import '../widgets/set_row.dart' show SetRowData;
+import 'json_store.dart';
 import 'prefs_service.dart';
 
 class WorkoutHistoryStore {
   WorkoutHistoryStore._();
 
+  static const _storeName = 'workout_history';
+  static const _legacyPrefKey = 'workout_history';
+
   static final history = ValueNotifier<List<CompletedWorkout>>([]);
 
   static Future<void> init() async {
-    final json = PrefsService.workoutHistory;
-    if (json != null) {
-      try {
-        final list = jsonDecode(json) as List;
-        history.value = list
-            .map((e) => CompletedWorkout.fromJson(e as Map<String, dynamic>))
-            .toList();
-      } catch (_) {
-        history.value = [];
-      }
+    // File-backed read with one-time migration from SharedPreferences.
+    final list = await JsonStore.readJsonList(
+      _storeName,
+      legacyPrefKey: _legacyPrefKey,
+    );
+    try {
+      history.value = list
+          .map((e) => CompletedWorkout.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      history.value = [];
     }
   }
 
   static Future<void> clearAll() async {
     history.value = [];
-    await PrefsService.saveWorkoutHistory('[]');
+    await JsonStore.writeJsonList(_storeName, const []);
   }
 
   static Future<void> add(CompletedWorkout w) async {
     history.value = [w, ...history.value];
+    // A finished workout closes any "freeze was used" period.
+    await clearActiveFreezeFlag();
+    await _persist();
+  }
+
+  /// Update the mood of the most-recently-completed workout (the one at
+  /// index 0). No-op if history is empty.
+  static Future<void> setLatestMood(WorkoutMood? mood) async {
+    if (history.value.isEmpty) return;
+    history.value.first.mood = mood;
+    // Force-notify subscribers by replacing the list reference.
+    history.value = List.of(history.value);
     await _persist();
   }
 
   static Future<void> _persist() async {
-    final json = jsonEncode(history.value.map((w) => w.toJson()).toList());
-    await PrefsService.saveWorkoutHistory(json);
+    await JsonStore.writeJsonList(
+      _storeName,
+      history.value.map((w) => w.toJson()).toList(),
+    );
   }
 
   // ── Computed properties ────────────────────────────────────
 
+  /// Active streak. Counts back from the most recent workout day toward
+  /// today; tolerates a 2-day gap when a streak-freeze token is available
+  /// (token is consumed transparently on read). Refills 1 token per ISO
+  /// week. Side-effect note: this getter calls async setters via
+  /// fire-and-forget — they persist before the next app launch.
   static int get currentStreak {
+    _refillFreezeIfNewWeek();
     if (history.value.isEmpty) return 0;
     final today = _day(DateTime.now());
     final days = history.value
@@ -49,18 +73,65 @@ class WorkoutHistoryStore {
         .toList()
       ..sort((a, b) => b.compareTo(a));
     final gap = today.difference(days.first).inDays;
-    if (gap > 1) return 0;
+    if (gap > 2) return 0;
+
     int streak = 0;
     var expected = days.first;
+    bool usedFreeze = false;
+    bool freezeAvailable = PrefsService.streakFreezes > 0;
+
+    // Allow a single 1-day gap inside the chain if a freeze is available.
     for (final d in days) {
       if (d == expected) {
         streak++;
         expected = expected.subtract(const Duration(days: 1));
-      } else {
-        break;
+        continue;
       }
+      // Try to bridge a single missing day with a freeze.
+      final oneBack = expected.subtract(const Duration(days: 1));
+      if (!usedFreeze && freezeAvailable && d == oneBack) {
+        usedFreeze = true;
+        // Count the missed day toward the streak and consume token.
+        streak++;
+        expected = oneBack.subtract(const Duration(days: 1));
+        // Re-evaluate: did we actually train on `d` now?
+        if (d == expected) {
+          streak++;
+          expected = expected.subtract(const Duration(days: 1));
+        }
+        // Persist consumption + mark active (cleared on next workout finish).
+        PrefsService.setStreakFreezes(PrefsService.streakFreezes - 1);
+        PrefsService.setStreakFreezeActive(true);
+        continue;
+      }
+      break;
     }
     return streak;
+  }
+
+  /// Clear the "freeze active" flag — called when a new workout is logged
+  /// so the home banner ("Streak saved!") disappears.
+  static Future<void> clearActiveFreezeFlag() async {
+    if (PrefsService.streakFreezeActive) {
+      await PrefsService.setStreakFreezeActive(false);
+    }
+  }
+
+  /// Refill 1 freeze each ISO week (capped at 1). Idempotent within a week.
+  static void _refillFreezeIfNewWeek() {
+    final now = DateTime.now();
+    // ISO week-of-year approximation: (dayOfYear - weekday + 10) / 7
+    final dayOfYear = int.parse(
+        now.difference(DateTime(now.year, 1, 1)).inDays.toString()) +
+        1;
+    final isoWeek = ((dayOfYear - now.weekday + 10) / 7).floor();
+    final key = now.year * 100 + isoWeek;
+    if (PrefsService.streakFreezesLastRefillWeek != key) {
+      PrefsService.setStreakFreezesLastRefillWeek(key);
+      if (PrefsService.streakFreezes < 1) {
+        PrefsService.setStreakFreezes(1);
+      }
+    }
   }
 
   // Last 7 days activity: index 0 = 6 days ago, index 6 = today

@@ -27,7 +27,7 @@ class AppL10nTr extends AppL10n {
   String get actionStart => 'Başla';
 
   @override
-  String get actionStartWorkout => 'Antrenmanı başlat';
+  String get actionStartWorkout => 'Antrenmana başla';
 
   @override
   String get actionFinish => 'Bitir';
@@ -36,7 +36,7 @@ class AppL10nTr extends AppL10n {
   String get actionContinue => 'Devam';
 
   @override
-  String get actionCancel => 'Vazgeç';
+  String get actionCancel => 'İptal';
 
   @override
   String get actionSave => 'Kaydet';
@@ -51,7 +51,7 @@ class AppL10nTr extends AppL10n {
   String get actionEdit => 'Düzenle';
 
   @override
-  String get actionRetry => 'Yeniden dene';
+  String get actionRetry => 'Tekrar dene';
 
   @override
   String get actionSkip => 'Atla';
@@ -60,22 +60,53 @@ class AppL10nTr extends AppL10n {
   String get actionBack => 'Geri';
 
   @override
+  String get actionClose => 'Kapat';
+
+  @override
+  String get actionShare => 'Paylaş';
+
+  @override
+  String get actionDone => 'Tamam';
+
+  @override
   String get homeTodayPlan => 'Bugünün planı';
 
   @override
-  String get homeStartWorkout => 'Antrenmanı başlat';
+  String get homeStartWorkout => 'Antrenmana başla';
 
   @override
   String get homeQuickAccess => 'Hızlı erişim';
 
   @override
-  String get homeRepeatSession => 'Geçmiş seansı tekrarla';
+  String get homeRepeatSession => 'Bir seansı tekrarla';
 
   @override
   String get homeLastWorkout => 'Son antrenman';
 
   @override
   String get homeEmpty => 'Boş';
+
+  @override
+  String get homePlanHeroTitle => 'Bugünün seansı.';
+
+  @override
+  String get homeStartBlank => 'Boş başla';
+
+  @override
+  String get homeStartStarter => 'Başlangıç seansı';
+
+  @override
+  String get homeStartSession => 'Seansa başla';
+
+  @override
+  String get homeSuggestedForYou => 'Sana özel';
+
+  @override
+  String get homeStreakSaved => 'SERİ KORUNDU';
+
+  @override
+  String get homeStreakSavedBody =>
+      'Dün için bir dondur kullanıldı. Bugün antrenman yap.';
 
   @override
   String get trainExercises => 'Egzersizler';
@@ -99,11 +130,71 @@ class AppL10nTr extends AppL10n {
   String get trainRest => 'Dinlenme';
 
   @override
-  String get profileSignInTitle => 'Senkronize için giriş yap';
+  String get trainMesocycle => 'Mezosikl · 4 hafta';
+
+  @override
+  String get trainMesocycleTagline => 'Birikim · yoğunlaşma · zirve · azalt.';
+
+  @override
+  String get trainBrowse => 'GÖZAT';
+
+  @override
+  String get trainViewAll => 'Tümünü gör →';
+
+  @override
+  String get activeDiscard => 'Antrenmanı sil';
+
+  @override
+  String get activeDiscardConfirm => 'Bu antrenmanı silmek istiyor musun?';
+
+  @override
+  String get activeKeepGoing => 'Devam et';
+
+  @override
+  String get activeSetComplete => 'SET TAMAM';
+
+  @override
+  String get activeNewPR => 'YENİ KİŞİSEL REKOR';
+
+  @override
+  String get activeRestTimer => 'Dinlenme sayacı';
+
+  @override
+  String get activePlateMath => 'Disk hesabı';
+
+  @override
+  String get progressTitle => 'İlerleme.';
+
+  @override
+  String get progressTrainingSignal => 'Antrenman sinyali';
+
+  @override
+  String get progressTonnes => 'ton';
+
+  @override
+  String get progressNoData => 'Henüz veri yok';
+
+  @override
+  String get progressUnlockPro => 'Pro ile aç';
+
+  @override
+  String get progressLockedMonthYear => 'Pro özelliği · ay & yıl görünümü';
+
+  @override
+  String get nutritionTitle => 'Beslenme';
+
+  @override
+  String get nutritionLogMeal => 'ÖĞÜN · EKLE';
+
+  @override
+  String get nutritionWeekly => 'Haftalık';
+
+  @override
+  String get profileSignInTitle => 'Senkronize et';
 
   @override
   String get profileSignInSub =>
-      'Antrenmanlarını yedekle, cihaz değiştir, veri kaybetme';
+      'Antrenmanları yedekle, cihaz değiştir, veri kaybetme';
 
   @override
   String get profileSignOut => 'Çıkış yap';
@@ -115,6 +206,15 @@ class AppL10nTr extends AppL10n {
   String get profileFree => 'ÜCRETSİZ';
 
   @override
+  String get profileExport => 'Antrenmanları dışa aktar';
+
+  @override
+  String get profileFullExportPro => 'PRO · TAM AKTARIM';
+
+  @override
+  String get profileUnlock => 'Aç';
+
+  @override
   String get paywallStartTrial => '7 gün ücretsiz dene';
 
   @override
@@ -124,10 +224,34 @@ class AppL10nTr extends AppL10n {
   String get paywallContinueFree => 'Ücretsiz devam et';
 
   @override
-  String get errorGeneric => 'Bir şeyler ters gitti. Lütfen tekrar dene.';
+  String get paywallCancelAnytime => 'İstediğin zaman iptal et';
+
+  @override
+  String get paywallNoAds => 'Reklam yok';
+
+  @override
+  String get paywallNoChargeToday => 'Bugün ücret alınmaz';
+
+  @override
+  String get calendarTitle => 'Her antrenman.';
+
+  @override
+  String get calendarTrained => 'ANTRENMAN';
+
+  @override
+  String get calendarRest => 'DİNLENME';
+
+  @override
+  String get calendarPR => 'REKOR';
+
+  @override
+  String get errorGeneric => 'Bir şeyler ters gitti. Tekrar dene.';
 
   @override
   String get errorOffline => 'Çevrimdışısın.';
+
+  @override
+  String get errorShareFailed => 'Paylaşım başarısız';
 
   @override
   String get weightKg => 'kg';

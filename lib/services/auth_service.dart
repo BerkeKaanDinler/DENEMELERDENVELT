@@ -69,6 +69,44 @@ class AuthService {
     );
   }
 
+  /// Sign in with email + password.
+  static Future<String?> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    if (!_ready) return 'Cloud sign-in is not configured for this build.';
+    try {
+      await sb.Supabase.instance.client.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+      return null;
+    } on sb.AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  /// Create a new account with email + password.
+  static Future<String?> signUpWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    if (!_ready) return 'Cloud sign-in is not configured for this build.';
+    try {
+      await sb.Supabase.instance.client.auth.signUp(
+        email: email,
+        password: password,
+      );
+      return null;
+    } on sb.AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
   /// Sign in / sign up with email magic link. The user receives an email
   /// with a one-time link that returns them to the app via deep link.
   static Future<String?> signInWithMagicLink(String email) async {

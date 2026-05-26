@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
+import 'velt/velt_aura.dart';
+import 'velt/velt_grain.dart';
 
 class VeltScreen extends StatelessWidget {
   const VeltScreen({
@@ -27,22 +29,46 @@ class VeltScreen extends StatelessWidget {
       padding: padding.copyWith(bottom: bottomPadding),
       child: child,
     );
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: c.surface,
       body: SafeArea(
         bottom: false,
         child: Stack(
           children: [
-            Positioned.fill(child: CustomPaint(painter: _VeltGridPainter(c))),
-            if (onRefresh != null)
-              RefreshIndicator(
-                onRefresh: onRefresh!,
-                color: c.accentIron,
-                backgroundColor: c.surfaceElevated,
-                child: scroller,
-              )
-            else
-              scroller,
+            // Cached backdrop: gradient + single aura + grain — repaints never.
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [c.surfaceElevated, c.surface],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Positioned.fill(
+                      child: VeltAura(x: 0.88, y: 0.12, size: 760)),
+                  Positioned.fill(
+                      child: VeltGrain(
+                          opacity: dark ? 0.08 : 0.14, seed: 7)),
+                ]),
+              ),
+            ),
+            Positioned.fill(
+              child: onRefresh != null
+                  ? RefreshIndicator(
+                      onRefresh: onRefresh!,
+                      color: c.accentIron,
+                      backgroundColor: c.surfaceElevated,
+                      child: scroller,
+                    )
+                  : scroller,
+            ),
           ],
         ),
       ),
@@ -69,8 +95,33 @@ class VeltStaticScreen extends StatelessWidget {
         bottom: false,
         child: Stack(
           children: [
-            Positioned.fill(child: CustomPaint(painter: _VeltGridPainter(c))),
-            Padding(padding: padding, child: child),
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [c.surfaceElevated, c.surface],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Positioned.fill(
+                      child: VeltAura(x: 0.88, y: 0.12, size: 760)),
+                  Positioned.fill(
+                      child: VeltGrain(
+                          opacity:
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? 0.08
+                                  : 0.14,
+                          seed: 11)),
+                ]),
+              ),
+            ),
+            Positioned.fill(child: Padding(padding: padding, child: child)),
           ],
         ),
       ),
@@ -280,6 +331,11 @@ class VeltLabel extends StatelessWidget {
   }
 }
 
+/// Canonical pill component for VELT.
+///
+/// Use this for every chip/tag/badge. Local `_VPill` / `_ProPill` /
+/// `_ProfileTierPill` / `_GoalPill` are screen-local variants that should
+/// be migrated to `VeltPill` (with new variants added here, not duplicated).
 class VeltPill extends StatelessWidget {
   const VeltPill(
     this.text, {

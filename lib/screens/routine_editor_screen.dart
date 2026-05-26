@@ -1,6 +1,4 @@
-// ignore_for_file: dead_code, unused_element, unused_import
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -167,208 +165,10 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         });
       },
     );
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Top bar
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: c.surface,
-                border: Border(bottom: BorderSide(color: c.divider)),
-              ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Center(
-                        child: Text('✕',
-                            style: TextStyle(
-                                fontSize: 18, color: c.textSecondary)),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      _isEdit ? 'Edit Routine' : 'New Routine',
-                      textAlign: TextAlign.center,
-                      style: AppTypography.titleM(c.textPrimary)
-                          .copyWith(fontSize: 16, letterSpacing: -0.1),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: _save,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: c.accentIron,
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                      ),
-                      child: Text(
-                        'Save',
-                        style: AppTypography.bodyS(Colors.white).copyWith(
-                            fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md, AppSpacing.lg, AppSpacing.md, AppSpacing.xl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Name field
-                    Container(
-                      decoration: BoxDecoration(
-                        color: c.surfaceElevated,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                      child: TextField(
-                        controller: _nameCtrl,
-                        autofocus: !_isEdit,
-                        style: AppTypography.titleM(c.textPrimary)
-                            .copyWith(fontSize: 16),
-                        decoration: InputDecoration(
-                          hintText: 'Routine name…',
-                          hintStyle: AppTypography.titleM(c.textTertiary)
-                              .copyWith(fontSize: 16),
-                          border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-
-                    // Color picker
-                    const SectionHeader(label: 'Color'),
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      children: _palette.map((color) {
-                        final active = _colorValue == color.toARGB32();
-                        return GestureDetector(
-                          onTap: () =>
-                              setState(() => _colorValue = color.toARGB32()),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            margin: const EdgeInsets.only(right: AppSpacing.sm),
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: color,
-                              border: active
-                                  ? Border.all(color: Colors.white, width: 3)
-                                  : null,
-                              boxShadow: active
-                                  ? [
-                                      BoxShadow(
-                                          color: color.withValues(alpha: 0.5),
-                                          blurRadius: 8,
-                                          spreadRadius: 1)
-                                    ]
-                                  : null,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Exercises
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const SectionHeader(label: 'Exercises'),
-                        Text(
-                          '${_exercises.length} exercise${_exercises.length == 1 ? '' : 's'}',
-                          style: AppTypography.bodyS(c.textTertiary)
-                              .copyWith(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-
-                    if (_exercises.isEmpty)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        decoration: BoxDecoration(
-                          color: c.surfaceElevated,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(
-                              color: c.divider, style: BorderStyle.solid),
-                        ),
-                        child: Column(
-                          children: [
-                            Text('No exercises yet',
-                                style: AppTypography.bodyM(c.textTertiary)
-                                    .copyWith(fontSize: 14)),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text('Tap Add Exercise to get started',
-                                style: AppTypography.bodyS(c.textTertiary)
-                                    .copyWith(fontSize: 11)),
-                          ],
-                        ),
-                      )
-                    else
-                      ReorderableListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _exercises.length,
-                        onReorder: (oldIdx, newIdx) {
-                          setState(() {
-                            if (newIdx > oldIdx) newIdx--;
-                            final item = _exercises.removeAt(oldIdx);
-                            _exercises.insert(newIdx, item);
-                          });
-                        },
-                        itemBuilder: (_, i) {
-                          final ex = _exercises[i];
-                          return _ExerciseItem(
-                            key: ValueKey(ex.id),
-                            exercise: ex,
-                            accentColor: Color(_colorValue),
-                            onEdit: () => _editSets(i),
-                            onDelete: () => _removeExercise(i),
-                            c: c,
-                          );
-                        },
-                      ),
-
-                    const SizedBox(height: AppSpacing.md),
-                    GhostButton(
-                      label: '+ Add Exercise',
-                      onPressed: _addExercise,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
-// ── Exercise item in editor ────────────────────────────────
+// â”€â”€ Exercise item in editor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _FreshRoutineEditorScreen extends StatelessWidget {
   const _FreshRoutineEditorScreen({
     required this.isEdit,
@@ -553,7 +353,7 @@ class _FreshRoutineExerciseTile extends StatelessWidget {
     return VeltRowCard(
       icon: exercise.name.characters.first.toUpperCase(),
       title: exercise.name,
-      subtitle: '${exercise.muscle} · ${exercise.equipment} · $totalSets sets',
+      subtitle: '${exercise.muscle} Â· ${exercise.equipment} Â· $totalSets sets',
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -601,7 +401,7 @@ class _ExerciseItem extends StatelessWidget {
             : '${weight % 1 == 0 ? weight.toInt() : weight} ${WeightUnit.suffix}')
         : 'varies';
     final repsStr = allSameReps ? '$reps reps' : 'varies';
-    return '${sets.length} × $repsStr · $weightStr';
+    return '${sets.length} Ã— $repsStr Â· $weightStr';
   }
 
   @override
@@ -625,7 +425,7 @@ class _ExerciseItem extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${exercise.muscle} · ${exercise.equipment}',
+              '${exercise.muscle} Â· ${exercise.equipment}',
               style: AppTypography.bodyS(c.textTertiary).copyWith(fontSize: 11),
             ),
             const SizedBox(height: 2),
@@ -669,7 +469,7 @@ class _ExerciseItem extends StatelessWidget {
   }
 }
 
-// ── Edit Sets Sheet ────────────────────────────────────────
+// â”€â”€ Edit Sets Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _EditSetsSheet extends StatefulWidget {
   const _EditSetsSheet({
     required this.exercise,
@@ -808,7 +608,7 @@ class _EditSetsSheetState extends State<_EditSetsSheet> {
                           style: AppTypography.titleM(c.textPrimary)
                               .copyWith(fontSize: 16, letterSpacing: -0.1)),
                       Text(
-                          '${widget.exercise.muscle} · ${widget.exercise.equipment}',
+                          '${widget.exercise.muscle} Â· ${widget.exercise.equipment}',
                           style: AppTypography.bodyS(c.textTertiary)
                               .copyWith(fontSize: 11)),
                     ],
@@ -970,7 +770,7 @@ class _MiniStepper extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Center(
-              child: Text('−',
+              child: Text('âˆ’',
                   style: TextStyle(fontSize: 16, color: c.textSecondary)),
             ),
           ),

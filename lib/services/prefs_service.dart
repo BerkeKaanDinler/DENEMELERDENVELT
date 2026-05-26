@@ -62,11 +62,88 @@ class PrefsService {
   static String get fitnessGoal => _p.getString('fitness_goal') ?? 'Build Muscle';
   static Future<void> setFitnessGoal(String v) => _p.setString('fitness_goal', v);
 
-  static String get displayName => _p.getString('display_name') ?? 'Athlete';
+  static String get displayName => _p.getString('display_name') ?? 'Lifter';
   static Future<void> setDisplayName(String v) => _p.setString('display_name', v);
 
   static bool get showRpe => _p.getBool('show_rpe') ?? false;
   static Future<void> setShowRpe(bool v) => _p.setBool('show_rpe', v);
+
+  /// Target training days per week (2-6). Drives mesocycle planner and
+  /// readiness suggestions. Null = not asked yet (onboarding default).
+  static int? get weeklyTrainingDays {
+    final v = _p.getInt('weekly_training_days');
+    return v == 0 ? null : v;
+  }
+  static Future<void> setWeeklyTrainingDays(int v) =>
+      _p.setInt('weekly_training_days', v);
+
+  // Smart notification preferences (all default-on)
+  static bool get notifWorkoutReminder =>
+      _p.getBool('notif_workout_reminder') ?? true;
+  static Future<void> setNotifWorkoutReminder(bool v) =>
+      _p.setBool('notif_workout_reminder', v);
+
+  static bool get notifStreakSave => _p.getBool('notif_streak_save') ?? true;
+  static Future<void> setNotifStreakSave(bool v) =>
+      _p.setBool('notif_streak_save', v);
+
+  static bool get notifWeeklyDigest =>
+      _p.getBool('notif_weekly_digest') ?? true;
+  static Future<void> setNotifWeeklyDigest(bool v) =>
+      _p.setBool('notif_weekly_digest', v);
+
+  static bool get notifReengagement =>
+      _p.getBool('notif_reengagement') ?? true;
+  static Future<void> setNotifReengagement(bool v) =>
+      _p.setBool('notif_reengagement', v);
+
+  /// True once we've shown the post-3rd-workout Pro upsell. We never show
+  /// the same upsell twice — users hate it.
+  static bool get proUpsellShown =>
+      _p.getBool('pro_upsell_shown') ?? false;
+  static Future<void> setProUpsellShown(bool v) =>
+      _p.setBool('pro_upsell_shown', v);
+
+  /// Best workout streak ever achieved. Used by the streak resurrection
+  /// flow — when the user breaks a notable streak we surface it as a
+  /// "comeback" milestone instead of letting it silently disappear.
+  static int get bestStreak => _p.getInt('best_streak') ?? 0;
+  static Future<void> setBestStreak(int v) => _p.setInt('best_streak', v);
+
+  /// True once we've shown the resurrection screen for the current
+  /// post-break period. Reset when a new workout is logged.
+  static bool get streakResurrectionShown =>
+      _p.getBool('streak_resurrection_shown') ?? false;
+  static Future<void> setStreakResurrectionShown(bool v) =>
+      _p.setBool('streak_resurrection_shown', v);
+
+  /// Streak-freeze tokens (Duolingo-style). Each freeze covers one missed
+  /// day so an otherwise-perfect streak survives a slip. Refilled once per
+  /// week (lazy refill on first access of a new ISO week — handled inside
+  /// `WorkoutHistoryStore.currentStreak`).
+  static int get streakFreezes => _p.getInt('streak_freezes') ?? 1;
+  static Future<void> setStreakFreezes(int v) =>
+      _p.setInt('streak_freezes', v);
+
+  /// Last ISO week we refilled freezes (year * 100 + week).
+  static int get streakFreezesLastRefillWeek =>
+      _p.getInt('streak_freezes_last_refill') ?? 0;
+  static Future<void> setStreakFreezesLastRefillWeek(int v) =>
+      _p.setInt('streak_freezes_last_refill', v);
+
+  /// True when a freeze was auto-applied for yesterday — drives the
+  /// "Streak saved · come back today" home banner. Cleared on next workout.
+  static bool get streakFreezeActive =>
+      _p.getBool('streak_freeze_active') ?? false;
+  static Future<void> setStreakFreezeActive(bool v) =>
+      _p.setBool('streak_freeze_active', v);
+
+  /// True after the founding "Welcome to VELT" celebration has been shown.
+  /// Triggers once per account on the first successful workout finish.
+  static bool get foundingChainShown =>
+      _p.getBool('founding_chain_shown') ?? false;
+  static Future<void> setFoundingChainShown(bool v) =>
+      _p.setBool('founding_chain_shown', v);
 
   static String? nutritionDay(String key) => _p.getString(key);
   static Future<void> saveNutritionDay(String key, String jsonStr) =>

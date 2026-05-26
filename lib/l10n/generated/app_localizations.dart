@@ -199,6 +199,24 @@ abstract class AppL10n {
   /// **'Back'**
   String get actionBack;
 
+  /// No description provided for @actionClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// No description provided for @actionShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get actionShare;
+
+  /// No description provided for @actionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get actionDone;
+
   /// No description provided for @homeTodayPlan.
   ///
   /// In en, this message translates to:
@@ -234,6 +252,48 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Empty'**
   String get homeEmpty;
+
+  /// No description provided for @homePlanHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s session.'**
+  String get homePlanHeroTitle;
+
+  /// No description provided for @homeStartBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Start blank'**
+  String get homeStartBlank;
+
+  /// No description provided for @homeStartStarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Start starter'**
+  String get homeStartStarter;
+
+  /// No description provided for @homeStartSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Start session'**
+  String get homeStartSession;
+
+  /// No description provided for @homeSuggestedForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested for you'**
+  String get homeSuggestedForYou;
+
+  /// No description provided for @homeStreakSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'STREAK SAVED'**
+  String get homeStreakSaved;
+
+  /// No description provided for @homeStreakSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A freeze covered yesterday. Lift today to keep it.'**
+  String get homeStreakSavedBody;
 
   /// No description provided for @trainExercises.
   ///
@@ -277,6 +337,126 @@ abstract class AppL10n {
   /// **'Rest'**
   String get trainRest;
 
+  /// No description provided for @trainMesocycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mesocycle · 4 weeks'**
+  String get trainMesocycle;
+
+  /// No description provided for @trainMesocycleTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Accumulate · intensify · peak · deload.'**
+  String get trainMesocycleTagline;
+
+  /// No description provided for @trainBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'BROWSE'**
+  String get trainBrowse;
+
+  /// No description provided for @trainViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all →'**
+  String get trainViewAll;
+
+  /// No description provided for @activeDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard workout'**
+  String get activeDiscard;
+
+  /// No description provided for @activeDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this workout?'**
+  String get activeDiscardConfirm;
+
+  /// No description provided for @activeKeepGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep going'**
+  String get activeKeepGoing;
+
+  /// No description provided for @activeSetComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'SET COMPLETE'**
+  String get activeSetComplete;
+
+  /// No description provided for @activeNewPR.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW PERSONAL RECORD'**
+  String get activeNewPR;
+
+  /// No description provided for @activeRestTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer'**
+  String get activeRestTimer;
+
+  /// No description provided for @activePlateMath.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate math'**
+  String get activePlateMath;
+
+  /// No description provided for @progressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress.'**
+  String get progressTitle;
+
+  /// No description provided for @progressTrainingSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Training signal'**
+  String get progressTrainingSignal;
+
+  /// No description provided for @progressTonnes.
+  ///
+  /// In en, this message translates to:
+  /// **'tonnes'**
+  String get progressTonnes;
+
+  /// No description provided for @progressNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get progressNoData;
+
+  /// No description provided for @progressUnlockPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with Pro'**
+  String get progressUnlockPro;
+
+  /// No description provided for @progressLockedMonthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro feature · unlock month & year'**
+  String get progressLockedMonthYear;
+
+  /// No description provided for @nutritionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition'**
+  String get nutritionTitle;
+
+  /// No description provided for @nutritionLogMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'LOG · MEAL'**
+  String get nutritionLogMeal;
+
+  /// No description provided for @nutritionWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get nutritionWeekly;
+
   /// No description provided for @profileSignInTitle.
   ///
   /// In en, this message translates to:
@@ -307,6 +487,24 @@ abstract class AppL10n {
   /// **'FREE'**
   String get profileFree;
 
+  /// No description provided for @profileExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export workouts'**
+  String get profileExport;
+
+  /// No description provided for @profileFullExportPro.
+  ///
+  /// In en, this message translates to:
+  /// **'PRO · FULL EXPORT'**
+  String get profileFullExportPro;
+
+  /// No description provided for @profileUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get profileUnlock;
+
   /// No description provided for @paywallStartTrial.
   ///
   /// In en, this message translates to:
@@ -325,6 +523,48 @@ abstract class AppL10n {
   /// **'Continue with Free'**
   String get paywallContinueFree;
 
+  /// No description provided for @paywallCancelAnytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel anytime'**
+  String get paywallCancelAnytime;
+
+  /// No description provided for @paywallNoAds.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads, ever'**
+  String get paywallNoAds;
+
+  /// No description provided for @paywallNoChargeToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No charge today'**
+  String get paywallNoChargeToday;
+
+  /// No description provided for @calendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every lift.'**
+  String get calendarTitle;
+
+  /// No description provided for @calendarTrained.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAINED'**
+  String get calendarTrained;
+
+  /// No description provided for @calendarRest.
+  ///
+  /// In en, this message translates to:
+  /// **'REST'**
+  String get calendarRest;
+
+  /// No description provided for @calendarPR.
+  ///
+  /// In en, this message translates to:
+  /// **'PR'**
+  String get calendarPR;
+
   /// No description provided for @errorGeneric.
   ///
   /// In en, this message translates to:
@@ -336,6 +576,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'You\'re offline.'**
   String get errorOffline;
+
+  /// No description provided for @errorShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Share failed'**
+  String get errorShareFailed;
 
   /// No description provided for @weightKg.
   ///

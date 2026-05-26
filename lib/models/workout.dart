@@ -44,12 +44,16 @@ class WorkoutExercise {
   );
 }
 
+/// Post-workout mood. Optional — null means user skipped the prompt.
+enum WorkoutMood { strong, ok, tough }
+
 class CompletedWorkout {
   CompletedWorkout({
     required this.routineName,
     required this.exercises,
     required this.elapsedSecs,
     this.avgRestSecs = 0,
+    this.mood,
     DateTime? completedAt,
   }) : completedAt = completedAt ?? DateTime.now();
 
@@ -58,6 +62,7 @@ class CompletedWorkout {
   final int elapsedSecs;
   final int avgRestSecs;
   final DateTime completedAt;
+  WorkoutMood? mood;
 
   int get totalSets => exercises.fold(0, (a, e) => a + e.sets.length);
   int get doneSets  => exercises.fold(0, (a, e) => a + e.sets.where((s) => s.isDone).length);
@@ -86,6 +91,7 @@ class CompletedWorkout {
     'elapsedSecs': elapsedSecs,
     'avgRestSecs': avgRestSecs,
     'completedAt': completedAt.millisecondsSinceEpoch,
+    if (mood != null) 'mood': mood!.index,
   };
 
   factory CompletedWorkout.fromJson(Map<String, dynamic> j) => CompletedWorkout(
@@ -95,6 +101,9 @@ class CompletedWorkout {
         .toList(),
     elapsedSecs: j['elapsedSecs'] as int,
     avgRestSecs: (j['avgRestSecs'] as int?) ?? 0,
+    mood: j['mood'] is int
+        ? WorkoutMood.values[j['mood'] as int]
+        : null,
     completedAt: DateTime.fromMillisecondsSinceEpoch(j['completedAt'] as int),
   );
 }

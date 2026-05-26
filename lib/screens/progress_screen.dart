@@ -1,20 +1,28 @@
-// ignore_for_file: dead_code, unused_element, unused_import
-
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
-import '../widgets/shared_widgets.dart';
 import '../services/workout_history_store.dart';
 import '../services/prefs_service.dart';
 import '../utils/weight_unit.dart';
 import '../models/workout.dart' show CompletedWorkout;
 import 'exercise_detail_screen.dart';
+import '../services/goal_store.dart';
+import '../services/pro_gate.dart';
+import '../widgets/anatomy_silhouette.dart';
+import '../widgets/empty_art.dart';
+import '../widgets/goal_widgets.dart';
 import '../widgets/velt_redesign_widgets.dart';
+import '../widgets/velt/components.dart' as v;
+import '../widgets/velt_anatomy_heat_map.dart';
+import '../theme/velt_tokens.dart';
+import '../theme/velt_spacing.dart';
 import 'paywall_screen.dart';
+import 'velt/velt_calendar_screen.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -50,184 +58,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
       onPeriodChanged: (p) => setState(() => _period = p),
       onLogBodyweight: () => _showBwLog(context),
     );
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        bottom: false,
-        child: ValueListenableBuilder<List<CompletedWorkout>>(
-          valueListenable: WorkoutHistoryStore.history,
-          builder: (context, history, _) {
-            final streak = WorkoutHistoryStore.currentStreak;
-            final workouts = WorkoutHistoryStore.workoutsInPeriod(_period);
-            final volume = WorkoutHistoryStore.totalVolumeInPeriod(_period);
-            final prs = WorkoutHistoryStore.allTimePRs;
-            final chartData = switch (_period) {
-              'month' => WorkoutHistoryStore.monthlyVolumes(),
-              'year' => WorkoutHistoryStore.yearlyVolumes(),
-              _ => WorkoutHistoryStore.weeklyVolumes(),
-            };
-
-            final now = DateTime.now();
-            final periodCutoff = switch (_period) {
-              'month' => now.subtract(const Duration(days: 30)),
-              'year' => now.subtract(const Duration(days: 365)),
-              _ => now.subtract(const Duration(days: 7)),
-            };
-            final filteredHistory = history
-                .where((w) => w.completedAt.isAfter(periodCutoff))
-                .toList();
-
-            final volLabel = WeightUnit.isLbs
-                ? (volume * 2.20462 >= 1000
-                    ? '${((volume * 2.20462) / 1000).toStringAsFixed(1)}k'
-                    : (volume * 2.20462).toStringAsFixed(0))
-                : (volume >= 1000
-                    ? '${(volume / 1000).toStringAsFixed(1)}k'
-                    : volume.toStringAsFixed(0));
-
-            final periodLabel = _period[0].toUpperCase() + _period.substring(1);
-
-            return CustomScrollView(
-              slivers: [
-                // ── Header with period selector ──────────────────
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.md,
-                        AppSpacing.lg, AppSpacing.md, AppSpacing.md),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Progress',
-                                style: AppTypography.displayL(c.textPrimary)
-                                    .copyWith(fontSize: 34, letterSpacing: -1),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Strength, volume & consistency.',
-                                style: AppTypography.bodyS(c.textSecondary)
-                                    .copyWith(fontSize: 13),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 7),
-                          child: _PeriodSelector(
-                            selected: _period,
-                            onSelect: (p) => setState(() => _period = p),
-                            c: c,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md, 0, AppSpacing.md, 100),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      // ── KPI strip ──────────────────────────────
-                      Row(
-                        children: [
-                          Expanded(
-                              child: _KpiCard(
-                            value: volume <= 0 ? '0' : volLabel,
-                            unit: volume <= 0
-                                ? WeightUnit.suffix
-                                : WeightUnit.suffix,
-                            label: 'Volume',
-                            sublabel: 'This $_period',
-                            accent: false,
-                            c: c,
-                          )),
-                          const SizedBox(width: 8),
-                          Expanded(
-                              child: _KpiCard(
-                            value: '$workouts',
-                            unit: '',
-                            label: 'Sessions',
-                            sublabel: 'This $_period',
-                            accent: false,
-                            c: c,
-                          )),
-                          const SizedBox(width: 8),
-                          Expanded(
-                              child: _KpiCard(
-                            value: streak <= 0 ? 'Start' : '$streak',
-                            unit: streak > 0 ? 'days' : '',
-                            label: 'Streak',
-                            sublabel: 'All time',
-                            accent: streak > 0,
-                            c: c,
-                          )),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-
-                      // ── Volume chart ────────────────────────────
-                      const SectionHeader(label: 'Training Volume'),
-                      _VolumeChart(
-                        data: chartData,
-                        periodLabel: periodLabel,
-                        c: c,
-                      ),
-                      const SizedBox(height: 24),
-
-                      // ── Bodyweight ──────────────────────────────
-                      SectionHeader(
-                        label: 'Bodyweight',
-                        action: '+ Log today',
-                        onAction: () => _showBwLog(context),
-                      ),
-                      _BodyweightCard(
-                        c: c,
-                        onLog: () => _showBwLog(context),
-                      ),
-                      const SizedBox(height: 24),
-
-                      // ── Personal Records ────────────────────────
-                      SectionHeader(
-                        label: prs.isEmpty
-                            ? 'Personal Records'
-                            : 'Personal Records  ·  ${prs.length}',
-                      ),
-                      if (prs.isEmpty)
-                        _EmptySection(
-                          title: 'No records yet',
-                          label:
-                              'Records unlock after completing sets.\nTrain to set your first PR.',
-                          icon: Icons.emoji_events_outlined,
-                          c: c,
-                        )
-                      else
-                        _PRListCard(prs: prs, c: c),
-                      const SizedBox(height: 24),
-
-                      // ── Muscle Balance ───────────────────────────
-                      const SectionHeader(label: 'Muscle Balance'),
-                      _MuscleBreakdownCard(history: filteredHistory, c: c),
-                    ]),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
   }
 }
 
-// ── Period Selector (pill, amber fill active) ──────────────────
+// â”€â”€ Period Selector (pill, amber fill active) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _FreshProgressScreen extends StatelessWidget {
   const _FreshProgressScreen({
     required this.period,
@@ -285,59 +119,113 @@ class _FreshProgressScreen extends StatelessWidget {
               ? null
               : ((volume - prevVolume) / prevVolume * 100).round();
 
+          // Claude Design "06 Â· Progress" composition
+          final volTonnes = volume / 1000;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              VeltHeader(
+              // Header with W/M/Y toggle (Claude Design)
+              v.Header(
                 eyebrow: 'Training signal',
-                title: 'Progress',
-                trailing: VeltPill(period.toUpperCase(), accent: true),
-              ),
-              VeltSegment(
-                items: const ['Week', 'Month', 'Year'],
-                selected: period == 'month'
-                    ? 1
-                    : period == 'year'
-                        ? 2
-                        : 0,
-                onSelected: (i) =>
-                    onPeriodChanged(['week', 'month', 'year'][i]),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                      child: VeltMetric(
-                          value: WeightUnit.formatVolume(volume),
-                          label: 'Volume')),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: VeltMetric(value: '$workouts', label: 'Workouts')),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: VeltMetric(value: '$streak', label: 'Streak')),
-                ],
-              ),
-              if (volumeDelta != null) ...[
-                const SizedBox(height: 10),
-                _DeltaRow(deltaPercent: volumeDelta, c: c),
-              ],
-              const VeltSection(label: 'Training volume'),
-              if (chartData.isEmpty)
-                _EmptySection(
-                  title: 'No data yet',
-                  label:
-                      'Complete a workout to see your volume trend appear here.',
-                  icon: Icons.show_chart_rounded,
-                  c: c,
-                )
-              else
-                _VolumeChart(
-                  data: chartData,
-                  c: c,
-                  periodLabel:
-                      period[0].toUpperCase() + period.substring(1),
+                title: 'Progress.',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      label: 'Open training calendar',
+                      button: true,
+                      child: IconButton(
+                        icon: Icon(Icons.calendar_month_rounded,
+                            size: 20, color: c.textSecondary),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              fullscreenDialog: true,
+                              builder: (_) => const VeltCalendarScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    _WMYToggle(
+                      period: period,
+                      onChange: onPeriodChanged,
+                    ),
+                  ],
                 ),
+              ),
+
+              // Big number hero: "18.4 tonnes"
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    v.Num(
+                      volTonnes >= 100
+                          ? volTonnes.toStringAsFixed(0)
+                          : volTonnes.toStringAsFixed(1),
+                      unit: 'tonnes',
+                      size: 72,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (volumeDelta != null)
+                          Text(
+                            '${volumeDelta >= 0 ? 'â†—' : 'â†˜'} ${volumeDelta >= 0 ? '+' : ''}$volumeDelta% vs last $period',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                              color: volumeDelta >= 0 ? c.accentIron : c.errorRose,
+                            ),
+                          ),
+                        if (volumeDelta != null) const SizedBox(width: 16),
+                        Text(
+                          '$workouts session${workouts == 1 ? '' : 's'}',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Volume bar chart card (8-bar last gold)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: chartData.isEmpty
+                    ? _EmptySection(
+                        title: 'No data yet',
+                        label:
+                            'Complete a workout to see your volume trend appear here.',
+                        art: EmptyArtKind.chart,
+                        c: c,
+                      )
+                    : _MaybeLocked(
+                        locked: (period == 'month' || period == 'year') &&
+                            !ProGate.has(ProFeature.monthYearCharts),
+                        period: period,
+                        child: _VeltVolumeBars(
+                          data: chartData,
+                          periodLabel:
+                              period[0].toUpperCase() + period.substring(1),
+                        ),
+                      ),
+              ),
+
+              const SizedBox(height: 10),
               VeltSection(
                 label: 'Personal records',
                 trailing:
@@ -347,8 +235,8 @@ class _FreshProgressScreen extends StatelessWidget {
                 _EmptySection(
                   title: 'No PRs yet',
                   label:
-                      'Hit a heavier set than your previous best — VELT will tag it as a PR.',
-                  icon: Icons.emoji_events_outlined,
+                      'Hit a heavier set than your previous best â€” VELT will tag it as a PR.',
+                  art: EmptyArtKind.notebook,
                   c: c,
                 )
               else
@@ -359,7 +247,7 @@ class _FreshProgressScreen extends StatelessWidget {
                         icon: entry.key.characters.first.toUpperCase(),
                         title: entry.key,
                         subtitle:
-                            '${WeightUnit.format(entry.value.weight)} · ${entry.value.dateLabel}',
+                            '${WeightUnit.format(entry.value.weight)} Â· ${entry.value.dateLabel}',
                         trailing: const VeltPill('PR', success: true),
                         onTap: () => Navigator.push(
                           context,
@@ -373,7 +261,49 @@ class _FreshProgressScreen extends StatelessWidget {
                   ],
                 ),
               const VeltSection(label: 'Muscle balance'),
-              _MuscleBreakdownCard(history: filteredHistory, c: c),
+              if (filteredHistory.isEmpty)
+                _EmptySection(
+                  title: 'No data yet',
+                  label:
+                      'Muscle balance appears after your first completed workouts.',
+                  art: EmptyArtKind.chart,
+                  c: c,
+                )
+              else ...[
+                AnatomySilhouette(history: filteredHistory),
+                const SizedBox(height: 10),
+                _MuscleBreakdownCard(history: filteredHistory, c: c),
+              ],
+              VeltSection(
+                label: 'Lift goals',
+                trailing: GestureDetector(
+                  onTap: () => openGoalSheet(context),
+                  child: const VeltPill('+ Add', accent: true),
+                ),
+              ),
+              ValueListenableBuilder<List<LiftGoal>>(
+                valueListenable: GoalStore.goals,
+                builder: (_, goals, __) {
+                  final list = GoalStore.activeWithProgress();
+                  if (list.isEmpty) {
+                    return _EmptySection(
+                      title: 'No goals yet',
+                      label:
+                          'Set a target weight for a key lift â€” watch every PR close the gap.',
+                      art: EmptyArtKind.scroll,
+                      c: c,
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final p in list) ...[
+                        GoalRow(progress: p, c: c),
+                        const SizedBox(height: 8),
+                      ],
+                    ],
+                  );
+                },
+              ),
               const VeltSection(label: 'Bodyweight'),
               _BodyweightCard(c: c, onLog: onLogBodyweight),
               const VeltSection(
@@ -590,6 +520,183 @@ class _BalanceLine extends StatelessWidget {
   }
 }
 
+// Claude Design "06 Â· Progress" W/M/Y segmented pill
+class _WMYToggle extends StatelessWidget {
+  final String period;
+  final ValueChanged<String> onChange;
+  const _WMYToggle({required this.period, required this.onChange});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    Widget btn(String label, String key) {
+      final active = period == key;
+      return GestureDetector(
+        onTap: () => onChange(key),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: active ? c.gold : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.0,
+              color: active ? c.goldInk : c.inkDim,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: c.paper,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          btn('W', 'week'),
+          btn('M', 'month'),
+          btn('Y', 'year'),
+        ],
+      ),
+    );
+  }
+}
+
+// Claude Design "06 Â· Progress" volume bar chart (last bar gold + label above)
+class _VeltVolumeBars extends StatelessWidget {
+  final List<({String label, double volume})> data;
+  final String periodLabel;
+  const _VeltVolumeBars({required this.data, required this.periodLabel});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    final maxVol = data.map((e) => e.volume).fold<double>(0, (a, b) => a > b ? a : b);
+    final lastIdx = data.length - 1;
+    final last = data.isEmpty ? 0.0 : data[lastIdx].volume;
+    final lastTonnes = last / 1000;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: c.paper,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Volume Â· last ${data.length} ${periodLabel.toLowerCase()}s',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.8,
+                  color: c.inkDim,
+                ),
+              ),
+              Text(
+                'kg',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.8,
+                  color: c.inkMute,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 100,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(data.length, (i) {
+                final v = data[i].volume;
+                final h = maxVol > 0 ? (v / maxVol) * 80 : 0.0;
+                final isLast = i == lastIdx;
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          height: h.clamp(2.0, 80.0),
+                          decoration: BoxDecoration(
+                            color: isLast
+                                ? c.gold
+                                : c.inkMute.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                        if (isLast && v > 0)
+                          Positioned(
+                            top: -22,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: Text(
+                                lastTonnes >= 10
+                                    ? '${lastTonnes.toStringAsFixed(0)}t'
+                                    : '${lastTonnes.toStringAsFixed(1)}t',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                  color: c.gold,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: data.map((d) {
+              return Text(
+                d.label,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: c.inkMute,
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PeriodSelector extends StatelessWidget {
   const _PeriodSelector(
       {required this.selected, required this.onSelect, required this.c});
@@ -641,7 +748,7 @@ class _PeriodSelector extends StatelessWidget {
   }
 }
 
-// ── KPI Card ──────────────────────────────────────────────────
+// â”€â”€ KPI Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _KpiCard extends StatelessWidget {
   const _KpiCard({
     required this.value,
@@ -717,7 +824,7 @@ class _KpiCard extends StatelessWidget {
   }
 }
 
-// ── Volume Chart with y-axis labels + touch tooltip ───────────
+// â”€â”€ Volume Chart with y-axis labels + touch tooltip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _VolumeChart extends StatefulWidget {
   const _VolumeChart({
     required this.data,
@@ -1052,7 +1159,7 @@ class _VolumeBarTooltip extends StatelessWidget {
   }
 }
 
-// ── Bodyweight Card with history chart ────────────────────────
+// â”€â”€ Bodyweight Card with history chart â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _BodyweightCard extends StatefulWidget {
   const _BodyweightCard({required this.c, required this.onLog});
   final AppColors c;
@@ -1366,7 +1473,7 @@ class _BwLinePainter extends CustomPainter {
       old.data != data || old.color != color;
 }
 
-// ── PR list as single card with dividers ──────────────────────
+// â”€â”€ PR list as single card with dividers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _PRListCard extends StatelessWidget {
   const _PRListCard({required this.prs, required this.c});
   final Map<String, ({double weight, String dateLabel})> prs;
@@ -1466,7 +1573,7 @@ class _PRListCard extends StatelessWidget {
   }
 }
 
-// ── Muscle Breakdown horizontal bar chart ─────────────────────
+// â”€â”€ Muscle Breakdown horizontal bar chart â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _MuscleBreakdownCard extends StatelessWidget {
   const _MuscleBreakdownCard({required this.history, required this.c});
   final List<CompletedWorkout> history;
@@ -1504,15 +1611,22 @@ class _MuscleBreakdownCard extends StatelessWidget {
     final maxVol = sorted.first.value;
     final totalVol = muscleVol.values.fold(0.0, (a, b) => a + b);
 
+    final vc = VeltColors.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
       decoration: BoxDecoration(
-        color: c.surfaceElevated,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: c.divider.withValues(alpha: 0.5)),
+        color: vc.paper,
+        borderRadius: BorderRadius.circular(VeltRadius.card),
+        border: Border.all(color: vc.line),
       ),
       child: Column(
-        children: sorted.take(8).toList().asMap().entries.map((e) {
+        children: [
+          // Anatomy heat map: front + back side-by-side
+          VeltAnatomyHeatMap(volumes: muscleVol, height: 260),
+          const SizedBox(height: 8),
+          Container(height: 1, color: vc.line),
+          const SizedBox(height: 12),
+          ...sorted.take(8).toList().asMap().entries.map((e) {
           final i = e.key;
           final entry = e.value;
           final frac = maxVol > 0 ? entry.value / maxVol : 0.0;
@@ -1558,24 +1672,27 @@ class _MuscleBreakdownCard extends StatelessWidget {
               ],
             ),
           );
-        }).toList(),
+        }),
+        ],
       ),
     );
   }
 }
 
-// ── Empty section ──────────────────────────────────────────────
+// â”€â”€ Empty section â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _EmptySection extends StatelessWidget {
   const _EmptySection({
     required this.label,
     required this.c,
     this.title,
     this.icon,
+    this.art,
   });
   final String? title;
   final String label;
   final AppColors c;
   final IconData? icon;
+  final EmptyArtKind? art;
 
   @override
   Widget build(BuildContext context) {
@@ -1590,7 +1707,10 @@ class _EmptySection extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
+            if (art != null) ...[
+              VeltEmptyArt(kind: art!, size: 120),
+              const SizedBox(height: 12),
+            ] else if (icon != null) ...[
               Icon(icon,
                   size: 32, color: c.textTertiary.withValues(alpha: 0.6)),
               const SizedBox(height: 10),
@@ -1598,16 +1718,20 @@ class _EmptySection extends StatelessWidget {
             if (title != null) ...[
               Text(
                 title!,
-                style: AppTypography.titleS(c.textPrimary)
-                    .copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+                style: AppTypography.titleM(c.textPrimary).copyWith(
+                    fontSize: 16, fontWeight: FontWeight.w900),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 4),
             ],
-            Text(
-              label,
-              style: AppTypography.bodyS(c.textTertiary).copyWith(fontSize: 12),
-              textAlign: TextAlign.center,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                label,
+                style: AppTypography.bodyS(c.textSecondary)
+                    .copyWith(fontSize: 12.5, height: 1.45),
+                textAlign: TextAlign.center,
+              ),
             ),
           ],
         ),
@@ -1616,7 +1740,7 @@ class _EmptySection extends StatelessWidget {
   }
 }
 
-// ── Bodyweight Log Sheet ───────────────────────────────────────
+// â”€â”€ Bodyweight Log Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _BwLogSheet extends StatefulWidget {
   const _BwLogSheet({required this.c, required this.onSaved});
   final AppColors c;
@@ -1772,3 +1896,97 @@ class _BwLogSheetState extends State<_BwLogSheet> {
     );
   }
 }
+
+// ── Locked preview overlay (taste-then-gate) ─────────────────
+class _MaybeLocked extends StatelessWidget {
+  const _MaybeLocked({
+    required this.locked,
+    required this.period,
+    required this.child,
+  });
+  final bool locked;
+  final String period;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!locked) return child;
+    final c = Theme.of(context).extension<AppColors>()!;
+    return Stack(
+      children: [
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
+          child: IgnorePointer(
+            child: Opacity(opacity: 0.55, child: child),
+          ),
+        ),
+        Positioned.fill(
+          child: Container(
+            decoration: BoxDecoration(
+              color: c.surface.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: c.accentIron.withValues(alpha: 0.35)),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: c.accentIron,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(Icons.lock_rounded,
+                        size: 20, color: c.surface),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('${period[0].toUpperCase()}${period.substring(1)} view',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: c.textPrimary,
+                      )),
+                  const SizedBox(height: 4),
+                  Text('Pro feature · unlock month & year',
+                      style: TextStyle(
+                        fontFamily: 'IBM Plex Mono',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.4,
+                        color: c.textSecondary,
+                      )),
+                  const SizedBox(height: 14),
+                  Material(
+                    color: c.accentIron,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      onTap: () => ProGate.upsell(context,
+                          feature: ProFeature.monthYearCharts),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 18, vertical: 9),
+                        child: Text('Unlock with Pro',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: c.surface,
+                            )),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+

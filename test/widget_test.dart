@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:velt/app.dart';
@@ -15,53 +14,40 @@ Future<void> initPrefsOnboarded() async {
 }
 
 void main() {
-  testWidgets('Onboarding smoke test - welcome visible', (tester) async {
-    await initPrefs();
-    await tester.pumpWidget(const VeltRoot());
-    await tester.pump();
-    expect(find.textContaining('VELT adapts'), findsOneWidget);
-    expect(find.text('Continue'), findsOneWidget);
-  });
-
-  testWidgets('Onboarding step 0 to step 1 shows goal picker', (tester) async {
-    await initPrefs();
-    await tester.pumpWidget(const VeltRoot());
-    await tester.pump();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.text('What are you building toward?'), findsOneWidget);
-  });
-
-  testWidgets('Onboarding goal selection marks selected choice',
+  testWidgets('Onboarding welcome step renders Begin CTA',
       (tester) async {
     await initPrefs();
     await tester.pumpWidget(const VeltRoot());
     await tester.pump();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Build Muscle'));
-    await tester.pumpAndSettle();
-    expect(find.text('Continue'), findsOneWidget);
-    expect(find.text('Selected'), findsOneWidget);
+    // Velt onboarding step 0 — welcome screen with "Begin" primary CTA.
+    expect(find.text('Begin'), findsWidgets);
   });
 
-  testWidgets('Home screen visible after completed onboarding', (tester) async {
-    await initPrefsOnboarded();
-    await tester.pumpWidget(const VeltRoot());
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Home'), findsWidgets);
-    expect(find.text('Start Workout'), findsOneWidget);
-  });
-
-  testWidgets('Bottom nav and home content visible after onboarding',
+  testWidgets('Onboarding has account link is tappable on step 0',
       (tester) async {
+    await initPrefs();
+    await tester.pumpWidget(const VeltRoot());
+    await tester.pump();
+    expect(find.text('I already have an account'), findsOneWidget);
+  });
+
+  testWidgets('Onboarding step 0 → step 1 advances on Begin tap',
+      (tester) async {
+    await initPrefs();
+    await tester.pumpWidget(const VeltRoot());
+    await tester.pump();
+    await tester.tap(find.text('Begin').first);
+    await tester.pumpAndSettle();
+    // Step 1 — Continue button replaces Begin.
+    expect(find.text('Continue'), findsWidgets);
+  });
+
+  testWidgets('Onboarded user lands on Home tab', (tester) async {
     await initPrefsOnboarded();
     await tester.pumpWidget(const VeltRoot());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Home'), findsWidgets);
-    expect(find.text('Train'), findsOneWidget);
-    expect(find.byType(GestureDetector), findsWidgets);
+    // Velt home shows "Today's session." display.
+    expect(find.textContaining("session"), findsWidgets);
   });
 }

@@ -1,6 +1,4 @@
-// ignore_for_file: dead_code, unused_element, unused_import
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -11,15 +9,15 @@ import '../models/routine.dart';
 import '../services/routine_store.dart';
 import '../services/workout_history_store.dart';
 import '../services/nutrition_store.dart';
+import '../services/smart_suggest.dart';
 import '../utils/weight_unit.dart';
 import '../utils/home_helpers.dart';
 import '../models/workout.dart' show WorkoutExercise, CompletedWorkout;
 import 'workout_history_screen.dart';
 import 'exercise_detail_screen.dart' show PRDetailScreen;
-import '../widgets/shared_widgets.dart' show SectionHeader;
 import '../widgets/velt_redesign_widgets.dart';
 
-// ── Helpers ───────────────────────────────────────────────────
+// â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 IconData _goalIcon(String goal) => switch (goal) {
       'Lose Fat' => Icons.local_fire_department_rounded,
       'Strength' => Icons.bolt_rounded,
@@ -27,7 +25,7 @@ IconData _goalIcon(String goal) => switch (goal) {
       _ => Icons.trending_up_rounded,
     };
 
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -49,149 +47,10 @@ class HomeScreen extends StatelessWidget {
       onNavigate: onNavigate,
       lastWorkout: lastWorkout,
     );
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        bottom: false,
-        child: ValueListenableBuilder<List<CompletedWorkout>>(
-          valueListenable: WorkoutHistoryStore.history,
-          builder: (context, history, _) {
-            final streak = WorkoutHistoryStore.currentStreak;
-            final dotDays = WorkoutHistoryStore.last7Days;
-            final weekVolume = WorkoutHistoryStore.totalVolumeInPeriod('week');
-            final monthCount = WorkoutHistoryStore.workoutsInPeriod('month');
-            final prs = WorkoutHistoryStore.allTimePRs;
-
-            final doneToday = history.isNotEmpty &&
-                HomeHelpers.isSameDay(
-                    history.first.completedAt, DateTime.now());
-
-            final effectiveHistory = history.isNotEmpty
-                ? history
-                : (lastWorkout != null ? [lastWorkout!] : <CompletedWorkout>[]);
-
-            return CustomScrollView(
-              slivers: [
-                // ── Header ──────────────────────────────────
-                SliverToBoxAdapter(
-                  child: _HomeHeader(
-                    streak: streak,
-                    doneToday: doneToday,
-                    c: c,
-                  ),
-                ),
-
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.screenH, 0, AppSpacing.screenH, 100),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      // ── Today's Training ─────────────────
-                      ValueListenableBuilder<List<Routine>>(
-                        valueListenable: RoutineStore.routines,
-                        builder: (ctx, routines, _) {
-                          final next = routines.isEmpty
-                              ? null
-                              : HomeHelpers.pickNextRoutine(routines);
-                          return _TodayCard(
-                            routine: next,
-                            doneToday: doneToday,
-                            onStart: next == null
-                                ? () => onStartWorkout('Empty Workout', null)
-                                : () =>
-                                    onStartWorkout(next.name, next.exercises),
-                            onQuickStart: () =>
-                                onStartWorkout('Empty Workout', null),
-                            onBrowsePrograms: () => onNavigate(VeltTabs.train),
-                            c: c,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      // ── Weekly consistency ────────────────
-                      _WeeklyStrip(dotDays: dotDays, c: c),
-                      const SizedBox(height: 20),
-
-                      // ── Stats row ─────────────────────────
-                      _StatsRow(
-                        streak: streak,
-                        weekVolume: weekVolume,
-                        monthCount: monthCount,
-                        c: c,
-                      ),
-                      const SizedBox(height: 24),
-
-                      // ── Last Session ──────────────────────
-                      SectionHeader(
-                        label: 'Last Session',
-                        action: history.length > 1 ? 'All History' : null,
-                        onAction: history.length > 1
-                            ? () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) => WorkoutHistoryScreen(
-                                          onStartWorkout: onStartWorkout,
-                                        )))
-                            : null,
-                        padding: const EdgeInsets.only(bottom: 10),
-                      ),
-                      if (effectiveHistory.isNotEmpty)
-                        _LastWorkoutCard(
-                          workout: effectiveHistory.first,
-                          c: c,
-                        )
-                      else
-                        _SkeletonLastSession(c: c),
-                      const SizedBox(height: 24),
-
-                      // ── Personal Records ──────────────────
-                      SectionHeader(
-                        label: 'Personal Records',
-                        action: prs.isNotEmpty ? 'See all' : null,
-                        onAction: () => onNavigate(VeltTabs.progress),
-                        padding: const EdgeInsets.only(bottom: 10),
-                      ),
-                      if (prs.isNotEmpty)
-                        SizedBox(
-                          height: 104,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            padding: EdgeInsets.zero,
-                            physics: const BouncingScrollPhysics(),
-                            itemCount: prs.entries.take(8).length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (_, i) {
-                              final entry = prs.entries.toList()[i];
-                              return _PRChip(
-                                exercise: entry.key,
-                                value: WeightUnit.format(entry.value.weight),
-                                date: entry.value.dateLabel,
-                                c: c,
-                              );
-                            },
-                          ),
-                        )
-                      else
-                        _EmptyPRCard(
-                          onStart: () => onNavigate(VeltTabs.train),
-                          c: c,
-                        ),
-                    ]),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
   }
 }
 
-// ── Home Header ───────────────────────────────────────────────
+// â”€â”€ Home Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _FreshHomeScreen extends StatelessWidget {
   const _FreshHomeScreen({
     required this.onStartWorkout,
@@ -244,86 +103,93 @@ class _FreshHomeScreen extends StatelessWidget {
                     title: 'Home',
                     trailing: _Wordmark(c: c),
                   ),
-                  VeltPanel(
-                    hero: true,
-                    padding: const EdgeInsets.all(15),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const VeltPill("Today's plan", accent: true),
-                        const SizedBox(height: 9),
-                        Text(
-                          '$nextName is ready.',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            color: c.textPrimary,
-                            fontSize: 34,
-                            height: 1.06,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          next == null
-                              ? 'Start fast and build the session as you lift.'
-                              : 'A focused session with one clear progression target.',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            color: c.textSecondary,
-                            fontSize: 12,
-                            height: 1.4,
-                            letterSpacing: 0,
-                          ),
-                        ),
-                        const SizedBox(height: 15),
-                        Row(
-                          children: [
-                            Expanded(
-                                child: VeltMetric(
-                                    value: '$nextExercises',
-                                    label: 'Exercises')),
-                            const SizedBox(width: 8),
-                            Expanded(
-                                child: VeltMetric(
-                                    value: nextSets == 0
-                                        ? '—'
-                                        : '${(nextSets * 2.5).round()}',
-                                    label: 'Minutes')),
-                            const SizedBox(width: 8),
-                            Expanded(
-                                child: VeltMetric(
-                                    value:
-                                        nextSets == 0 ? '+ Set' : '$nextSets',
-                                    label: 'Sets')),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: VeltButton(
-                                label: 'Start Workout',
-                                onTap: () =>
-                                    onStartWorkout(nextName, next?.exercises),
-                              ),
+                  if (next == null)
+                    _HomeStartHero(
+                      onStartEmpty: () =>
+                          onStartWorkout('Empty Workout', null),
+                      onPickProgram: () => onNavigate(VeltTabs.train),
+                      c: c,
+                    )
+                  else
+                    VeltPanel(
+                      hero: true,
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const VeltPill("Today's plan", accent: true),
+                          const SizedBox(height: 9),
+                          Text(
+                            '$nextName is ready.',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: c.textPrimary,
+                              fontSize: 34,
+                              height: 1.06,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0,
                             ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 72,
-                              child: VeltButton(
-                                label: 'Edit',
-                                secondary: true,
-                                onTap: () => onNavigate(VeltTabs.train),
-                              ),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            'A focused session with one clear progression target.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: c.textSecondary,
+                              fontSize: 12,
+                              height: 1.4,
+                              letterSpacing: 0,
                             ),
-                          ],
-                        ),
-                      ],
+                          ),
+                          const SizedBox(height: 15),
+                          Row(
+                            children: [
+                              Expanded(
+                                  child: VeltMetric(
+                                      value: '$nextExercises',
+                                      label: 'Exercises')),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                  child: VeltMetric(
+                                      value: nextSets == 0
+                                          ? 'â€”'
+                                          : '${(nextSets * 2.5).round()}',
+                                      label: 'Minutes')),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                  child: VeltMetric(
+                                      value: nextSets == 0
+                                          ? '+ Set'
+                                          : '$nextSets',
+                                      label: 'Sets')),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: VeltButton(
+                                  label: 'Start Workout',
+                                  onTap: () => onStartWorkout(
+                                      nextName, next.exercises),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 72,
+                                child: VeltButton(
+                                  label: 'Edit',
+                                  secondary: true,
+                                  onTap: () => onNavigate(VeltTabs.train),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                   const VeltSection(
                     label: 'Readiness',
                     trailing: VeltPill('Good load', success: true),
@@ -444,7 +310,7 @@ class _FreshHomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            'Day one — let\'s go.',
+                            'Day one â€” let\'s go.',
                             style: TextStyle(
                               fontFamily: 'Inter',
                               color: c.textPrimary,
@@ -456,7 +322,7 @@ class _FreshHomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Start your first workout — VELT remembers every '
+                            'Start your first workout â€” VELT remembers every '
                             'set, every PR, every minute from here on.',
                             style: TextStyle(
                               fontFamily: 'Inter',
@@ -480,7 +346,7 @@ class _FreshHomeScreen extends StatelessWidget {
                       icon: last.routineName.characters.first.toUpperCase(),
                       title: last.routineName,
                       subtitle:
-                          '${last.relativeDate} · ${last.durationLabel} · ${last.doneSets} sets · ${last.volumeLabel}',
+                          '${last.relativeDate} Â· ${last.durationLabel} Â· ${last.doneSets} sets Â· ${last.volumeLabel}',
                       trailing: VeltPill(
                         last.totalVolume > 0 ? 'Open' : 'Empty',
                         accent: last.totalVolume > 0,
@@ -499,6 +365,15 @@ class _FreshHomeScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                  () {
+                    final s = SmartSuggest.suggest();
+                    if (s == null) return const SizedBox.shrink();
+                    return _SmartSuggestCard(
+                      suggestion: s,
+                      onTap: () => onNavigate(VeltTabs.train),
+                      c: c,
+                    );
+                  }(),
                   if (WorkoutHistoryStore.recentTemplates().isNotEmpty) ...[
                     const VeltSection(
                       label: 'Repeat a session',
@@ -564,6 +439,294 @@ class _FreshHomeScreen extends StatelessWidget {
     ];
     final now = DateTime.now();
     return '${days[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
+  }
+}
+
+/// First-launch hero: shows goal-based starting points instead of an empty
+/// "Empty Workout is queued" card. Three goal mini-cards trigger a quick
+/// jump into the Train tab.
+class _HomeStartHero extends StatelessWidget {
+  const _HomeStartHero({
+    required this.onStartEmpty,
+    required this.onPickProgram,
+    required this.c,
+  });
+  final VoidCallback onStartEmpty;
+  final VoidCallback onPickProgram;
+  final AppColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            c.surfaceElevated,
+            c.accentIron.withValues(alpha: .16),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: c.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: c.accentIron.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(999),
+              border:
+                  Border.all(color: c.accentIron.withValues(alpha: .35)),
+            ),
+            child: Text(
+              'PICK YOUR PATH',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: c.accentIron,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.4,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Day one â€” let\'s go.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              color: c.textPrimary,
+              fontSize: 30,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.8,
+              height: 1.02,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Pick a goal-based program or jump into an empty session.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              color: c.textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _GoalMiniCard(
+                  emoji: 'ğŸ‹ï¸',
+                  title: 'Build muscle',
+                  sub: 'PPL Â· 6 d/wk',
+                  onTap: onPickProgram,
+                  c: c,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _GoalMiniCard(
+                  emoji: 'ğŸ’ª',
+                  title: 'Get strong',
+                  sub: '5Ã—5 Â· 3 d/wk',
+                  onTap: onPickProgram,
+                  c: c,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _GoalMiniCard(
+                  emoji: 'âš¡',
+                  title: 'Balanced',
+                  sub: 'U/L Â· 4 d/wk',
+                  onTap: onPickProgram,
+                  c: c,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onStartEmpty();
+            },
+            child: Container(
+              height: 44,
+              decoration: BoxDecoration(
+                color: c.surfaceHigh,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(color: c.divider),
+              ),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.bolt_rounded, color: c.textSecondary, size: 16),
+                  const SizedBox(width: 8),
+                  Text(
+                    'or start an empty session',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: c.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GoalMiniCard extends StatelessWidget {
+  const _GoalMiniCard({
+    required this.emoji,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+    required this.c,
+  });
+  final String emoji;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+  final AppColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: c.divider),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 22)),
+            const SizedBox(height: 8),
+            Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: c.textPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.1,
+                )),
+            const SizedBox(height: 1),
+            Text(sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: c.textTertiary,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SmartSuggestCard extends StatelessWidget {
+  const _SmartSuggestCard({
+    required this.suggestion,
+    required this.onTap,
+    required this.c,
+  });
+  final SmartSuggestion suggestion;
+  final VoidCallback onTap;
+  final AppColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: c.surfaceElevated,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: c.accentIron.withValues(alpha: .35)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: c.accentIron.withValues(alpha: .15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.tips_and_updates_rounded,
+                    color: c.accentIron, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Train ${suggestion.muscle.toLowerCase()} today',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: c.textPrimary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      suggestion.reason,
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: c.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded,
+                  color: c.textTertiary, size: 22),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -638,7 +801,7 @@ class _RepeatCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${workout.exercises.length} ex · ${workout.totalSets} sets',
+                  '${workout.exercises.length} ex Â· ${workout.totalSets} sets',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     color: c.textTertiary,
@@ -954,7 +1117,7 @@ class _HomeHeader extends StatelessWidget {
   }
 }
 
-// ── Today Card ────────────────────────────────────────────────
+// â”€â”€ Today Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _TodayCard extends StatefulWidget {
   const _TodayCard({
     required this.routine,
@@ -1010,7 +1173,7 @@ class _TodayCardState extends State<_TodayCard>
 
     final exercises = widget.routine!.exercises;
     final preview =
-        exercises.take(4).map((e) => e.name.split(' ').first).join(' · ');
+        exercises.take(4).map((e) => e.name.split(' ').first).join(' Â· ');
     final moreCount = (exercises.length - 4).clamp(0, 99);
     final sets = exercises.fold(0, (a, e) => a + e.sets.length);
     final estMin = (sets * 2.5).round().clamp(15, 120);
@@ -1078,7 +1241,7 @@ class _TodayCardState extends State<_TodayCard>
                           size: 10, color: c.textTertiary),
                       const SizedBox(width: 4),
                       Text(
-                        '${exercises.length} ex · ~$estMin min',
+                        '${exercises.length} ex Â· ~$estMin min',
                         style: AppTypography.caption(c.textSecondary)
                             .copyWith(fontSize: 10),
                       ),
@@ -1191,7 +1354,7 @@ class _TodayCardState extends State<_TodayCard>
   }
 }
 
-// ── Setup Card (no routines) ──────────────────────────────────
+// â”€â”€ Setup Card (no routines) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _SetupCard extends StatelessWidget {
   const _SetupCard({
     required this.onBrowse,
@@ -1290,7 +1453,7 @@ class _SetupCard extends StatelessWidget {
   }
 }
 
-// ── Weekly Consistency Strip ──────────────────────────────────
+// â”€â”€ Weekly Consistency Strip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _WeeklyStrip extends StatelessWidget {
   const _WeeklyStrip({required this.dotDays, required this.c});
   final List<bool> dotDays;
@@ -1402,7 +1565,7 @@ class _WeeklyStrip extends StatelessWidget {
   }
 }
 
-// ── Stats Row ─────────────────────────────────────────────────
+// â”€â”€ Stats Row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _StatsRow extends StatelessWidget {
   const _StatsRow({
     required this.streak,
@@ -1420,7 +1583,7 @@ class _StatsRow extends StatelessWidget {
     return Row(
       children: [
         _StatBox(
-          value: streak > 0 ? '$streak' : '—',
+          value: streak > 0 ? '$streak' : 'â€”',
           label: 'Day Streak',
           icon: Icons.local_fire_department_rounded,
           highlight: streak >= 3,
@@ -1447,7 +1610,7 @@ class _StatsRow extends StatelessWidget {
   }
 }
 
-// ── Stat Box ──────────────────────────────────────────────────
+// â”€â”€ Stat Box â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _StatBox extends StatelessWidget {
   const _StatBox({
     required this.value,
@@ -1511,7 +1674,7 @@ class _StatBox extends StatelessWidget {
   }
 }
 
-// ── Last Workout Card ─────────────────────────────────────────
+// â”€â”€ Last Workout Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _LastWorkoutCard extends StatelessWidget {
   const _LastWorkoutCard({required this.workout, required this.c});
   final CompletedWorkout workout;
@@ -1522,7 +1685,7 @@ class _LastWorkoutCard extends StatelessWidget {
     final preview = workout.exercises
         .take(3)
         .map((e) => e.name.split(' ').first)
-        .join(' · ');
+        .join(' Â· ');
 
     return GestureDetector(
       onTap: () {
@@ -1647,7 +1810,7 @@ class _MiniStat extends StatelessWidget {
   }
 }
 
-// ── PR Chip ───────────────────────────────────────────────────
+// â”€â”€ PR Chip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _PRChip extends StatelessWidget {
   const _PRChip({
     required this.exercise,
@@ -1721,7 +1884,7 @@ class _PRChip extends StatelessWidget {
   }
 }
 
-// ── Empty Last Session ────────────────────────────────────────
+// â”€â”€ Empty Last Session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _SkeletonLastSession extends StatelessWidget {
   const _SkeletonLastSession({required this.c});
   final AppColors c;
@@ -1774,7 +1937,7 @@ class _SkeletonLastSession extends StatelessWidget {
   }
 }
 
-// ── Empty PR Card ─────────────────────────────────────────────
+// â”€â”€ Empty PR Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _EmptyPRCard extends StatelessWidget {
   const _EmptyPRCard({required this.onStart, required this.c});
   final VoidCallback onStart;

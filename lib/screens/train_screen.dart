@@ -1,22 +1,24 @@
-// ignore_for_file: dead_code, unused_element, unused_import
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../widgets/shared_widgets.dart';
+import 'velt/velt_mesocycle_screen.dart';
 import '../models/routine.dart';
 import '../services/routine_store.dart';
 import '../services/prefs_service.dart';
 import '../data/program_data.dart';
 import '../models/workout.dart' show WorkoutExercise;
 import 'routine_editor_screen.dart';
-import '../utils/training_helpers.dart';
 import '../widgets/velt_redesign_widgets.dart';
+import '../widgets/velt/components.dart' as v;
+import '../theme/velt_tokens.dart';
+import '../theme/velt_spacing.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'exercise_library_screen.dart';
 
-// ── Program catalogue ─────────────────────────────────────────
+// â”€â”€ Program catalogue â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _Program {
   const _Program({
     required this.id,
@@ -60,7 +62,7 @@ const _programs = [
   ),
   _Program(
     id: '5x5',
-    name: 'StrongLifts 5×5',
+    name: 'StrongLifts 5Ã—5',
     tagline: 'The fastest way for beginners to get strong',
     level: 'Beginner',
     daysPerWeek: '3 days/week',
@@ -108,12 +110,12 @@ const _programs = [
     name: 'GZCLP',
     tagline: 'Tier-based training for strength + volume',
     level: 'Intermediate',
-    daysPerWeek: '3–4 days/week',
+    daysPerWeek: '3â€“4 days/week',
     goal: 'Strength + Size',
     goalColor: Color(0xFF6366F1),
     muscleGroups: ['Full Body', 'Compound', 'Accessories'],
     description:
-        'Uses a tier system: T1 (5×3 max strength), T2 (4×6 volume), T3 (isolation/accessories). '
+        'Uses a tier system: T1 (5Ã—3 max strength), T2 (4Ã—6 volume), T3 (isolation/accessories). '
         'Linear progression on all tiers with different failure protocols. Very systematic.',
     bestFor:
         'Lifters who want a structured system that builds both strength and size simultaneously.',
@@ -121,7 +123,7 @@ const _programs = [
   _Program(
     id: 'nsuns',
     name: 'nSuns 5/3/1',
-    tagline: 'High volume powerlifting — not for beginners',
+    tagline: 'High volume powerlifting â€” not for beginners',
     level: 'Advanced',
     daysPerWeek: '5 days/week',
     goal: 'Powerlifting',
@@ -129,7 +131,7 @@ const _programs = [
     muscleGroups: ['Squat', 'Bench', 'Deadlift', 'OHP'],
     description:
         'Adds significant volume to the classic 5/3/1 framework through 8-9 set ladders per main lift. '
-        'Weekly progression on training maxes. Very demanding — requires good recovery.',
+        'Weekly progression on training maxes. Very demanding â€” requires good recovery.',
     bestFor:
         'Experienced lifters who want maximum strength gains and can handle 5 hard sessions/week.',
   ),
@@ -151,7 +153,7 @@ const _programs = [
   _Program(
     id: 'ppl-3d',
     name: 'PPL 3-Day',
-    tagline: 'Push Pull Legs — compact 3-day version',
+    tagline: 'Push Pull Legs â€” compact 3-day version',
     level: 'Intermediate',
     daysPerWeek: '3 days/week',
     goal: 'Build Muscle',
@@ -189,14 +191,14 @@ const _programs = [
     muscleGroups: ['Squat', 'Bench', 'Deadlift', 'OHP', 'Row'],
     description:
         'Two alternating workouts focused on the big 5 compound lifts with low reps and high intensity. '
-        'No isolation work — just the movements that build the most strength.',
+        'No isolation work â€” just the movements that build the most strength.',
     bestFor:
         'Lifters who want to increase their squat, bench, deadlift, and overhead press.',
   ),
   _Program(
     id: 'powerbuilding',
     name: 'Powerbuilding',
-    tagline: 'Strength and size — best of both worlds',
+    tagline: 'Strength and size â€” best of both worlds',
     level: 'Intermediate',
     daysPerWeek: '4 days/week',
     goal: 'Strength + Size',
@@ -268,7 +270,7 @@ const _programs = [
   ),
 ];
 
-// ── TrainScreen ───────────────────────────────────────────────
+// â”€â”€ TrainScreen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class TrainScreen extends StatefulWidget {
   const TrainScreen({super.key, required this.onStartWorkout});
   final void Function(String, List<WorkoutExercise>?) onStartWorkout;
@@ -420,195 +422,10 @@ class _TrainScreenState extends State<TrainScreen> {
       onOpenLibrary: _openExerciseLibrary,
       filteredPrograms: filtered,
     );
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        bottom: false,
-        child: CustomScrollView(
-          slivers: [
-            // ── Header ──────────────────────────────────────
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md, AppSpacing.xl, AppSpacing.md, AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Train',
-                      style: AppTypography.displayL(c.textPrimary)
-                          .copyWith(fontSize: 34, letterSpacing: -1, height: 1),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Your routines & programs',
-                      style: AppTypography.bodyS(c.textTertiary)
-                          .copyWith(fontSize: 13, height: 1),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md, 0, AppSpacing.md, AppSpacing.xxl),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  // ── My Routines ──────────────────────────
-                  Row(
-                    children: [
-                      const SectionHeader(label: 'My Routines'),
-                      const Spacer(),
-                      GhostButton(
-                        label: '+ New Routine',
-                        onPressed: _openNewRoutine,
-                        height: 32,
-                        fontSize: 12,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  ValueListenableBuilder<List<Routine>>(
-                    valueListenable: RoutineStore.routines,
-                    builder: (context, routines, _) {
-                      if (routines.isEmpty) {
-                        return _EmptyRoutines(
-                          onAdd: _openNewRoutine,
-                          onBrowsePrograms: () =>
-                              setState(() => _levelFilter = 'All'),
-                          c: c,
-                        );
-                      }
-                      return Column(
-                        children: List.generate(routines.length, (i) {
-                          final r = routines[i];
-                          return Padding(
-                            padding: EdgeInsets.only(
-                                bottom: i < routines.length - 1 ? 12 : 0),
-                            child: _RoutineCard(
-                              routine: r,
-                              onTap: () => _startRoutine(r),
-                              onLongPress: () =>
-                                  _showRoutineOptions(context, r),
-                              c: c,
-                            ),
-                          );
-                        }),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 20),
-
-                  // ── Quick Start strip ─────────────────────
-                  _QuickStartBar(
-                    onQuickStart: () =>
-                        widget.onStartWorkout('Empty Workout', null),
-                    c: c,
-                  ),
-                  const SizedBox(height: 28),
-
-                  // ── Training Programs ─────────────────────
-                  // Section divider
-                  Row(
-                    children: [
-                      Expanded(
-                          child: Container(
-                              height: 1,
-                              color: c.divider.withValues(alpha: 0.4))),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          'EXPLORE PROGRAMS',
-                          style: AppTypography.caption(c.textTertiary).copyWith(
-                              fontSize: 9,
-                              letterSpacing: 1.4,
-                              fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      Expanded(
-                          child: Container(
-                              height: 1,
-                              color: c.divider.withValues(alpha: 0.4))),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Recommended banner
-                  _RecommendedBanner(
-                    text: TrainingHelpers.recommendationText(
-                        fitnessGoal, experienceLevel),
-                    c: c,
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Filter chips
-                  SizedBox(
-                    height: 34,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.zero,
-                      itemCount: 4,
-                      separatorBuilder: (_, __) => const SizedBox(width: 6),
-                      itemBuilder: (_, i) {
-                        const levels = [
-                          'All',
-                          'Beginner',
-                          'Intermediate',
-                          'Advanced'
-                        ];
-                        return VeltFilterChip(
-                          label: levels[i],
-                          active: _levelFilter == levels[i],
-                          onTap: () => setState(() => _levelFilter = levels[i]),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Program cards — goal-matching first
-                  ...() {
-                    final sorted = [...filtered]..sort((a, b) {
-                        final aM = TrainingHelpers.programMatchesGoal(
-                                a.goal, fitnessGoal)
-                            ? 0
-                            : 1;
-                        final bM = TrainingHelpers.programMatchesGoal(
-                                b.goal, fitnessGoal)
-                            ? 0
-                            : 1;
-                        return aM.compareTo(bM);
-                      });
-                    return List.generate(sorted.length, (i) {
-                      final p = sorted[i];
-                      final matchesGoal = TrainingHelpers.programMatchesGoal(
-                          p.goal, fitnessGoal);
-                      return Padding(
-                        padding: EdgeInsets.only(
-                            bottom: i < sorted.length - 1 ? 10 : 0),
-                        child: _ProgramCard(
-                          program: p,
-                          onTap: () => setState(() => _selectedProgram = p),
-                          matchesGoal: matchesGoal,
-                          isTopRecommended: i == 0 && matchesGoal,
-                          c: c,
-                        ),
-                      );
-                    });
-                  }(),
-                ]),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
-// ── Quick Start Bar (compact) ─────────────────────────────────
+// â”€â”€ Quick Start Bar (compact) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _FreshTrainScreen extends StatelessWidget {
   const _FreshTrainScreen({
     required this.onStartWorkout,
@@ -630,221 +447,595 @@ class _FreshTrainScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).extension<AppColors>()!;
+    // Claude Design "02 Â· Train" mockup â€” pixel-faithful.
+    // Layout: Header â†’ 2-up gold/neutral actions â†’ routines list â†’ programs grid.
+    final vc = VeltColors.of(context);
     return VeltScreen(
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 0),
       child: ValueListenableBuilder<List<Routine>>(
         valueListenable: RoutineStore.routines,
         builder: (context, routines, _) {
-          final next = routines.isEmpty ? null : routines.first;
-          final nextName = next?.name ?? 'Empty Workout';
-          final exerciseCount = next?.exercises.length ?? 0;
-          final setCount = next == null
-              ? 0
-              : next.exercises.fold<int>(0, (sum, e) => sum + e.sets.length);
-          final recommended = filteredPrograms.isNotEmpty
-              ? filteredPrograms.first
-              : _programs.first;
-
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              VeltHeader(
+              // Header
+              v.Header(
                 eyebrow: 'Workout hub',
-                title: 'Train',
-                trailing: VeltIconButton(label: '+', onTap: onOpenNewRoutine),
+                title: 'Train.',
+                trailing: _LibraryPill(onTap: onOpenLibrary),
               ),
-              VeltSegment(
-                items: const ['Today', 'Routines', 'Library'],
-                selected: 0,
-                onSelected: (i) {
-                  if (i == 1) onOpenNewRoutine();
-                  if (i == 2) onOpenLibrary();
-                },
+
+              // Two-up actions â€” equal-height card tiles, icon-top + label-bottom
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                    Expanded(
+                      child: _TrainActionTile(
+                        label: 'Empty workout',
+                        sub: 'Start blank',
+                        icon: Icons.add_rounded,
+                        gold: true,
+                        onTap: () => onStartWorkout('Empty Workout', null),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _TrainActionTile(
+                        label: 'Build routine',
+                        sub: 'Compose',
+                        icon: Icons.tune_rounded,
+                        gold: false,
+                        onTap: onOpenNewRoutine,
+                      ),
+                    ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
-              VeltPanel(
-                hero: true,
-                padding: const EdgeInsets.all(15),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 24),
+
+              // Your routines Â· N    View all â†’
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
-                      children: [
-                        VeltPill('Next workout', accent: true),
-                        Spacer(),
-                        VeltPill('Ready', success: true),
-                      ],
-                    ),
-                    const SizedBox(height: 9),
+                    v.Label(routines.isEmpty
+                        ? 'Your routines'
+                        : 'Your routines Â· ${routines.length}'),
                     Text(
-                      '$nextName is queued.',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      'View all â†’',
                       style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: c.textPrimary,
-                        fontSize: 32,
-                        height: 1.06,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0,
+                        fontFamily: 'IBM Plex Mono',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.4,
+                        color: vc.inkDim,
                       ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      next == null
-                          ? 'Start fast or build a routine for later.'
-                          : 'Start fast or tune the plan first.',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: c.textSecondary,
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                            child: VeltMetric(
-                                value: '$exerciseCount', label: 'Exercises')),
-                        const SizedBox(width: 8),
-                        Expanded(
-                            child:
-                                VeltMetric(value: '$setCount', label: 'Sets')),
-                        const SizedBox(width: 8),
-                        Expanded(
-                            child: VeltMetric(
-                                value: setCount == 0
-                                    ? '—'
-                                    : '${(setCount * 2.5).round()}',
-                                label: 'Minutes')),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: VeltButton(
-                            label: next == null
-                                ? 'Start Empty'
-                                : 'Start ${next.name}',
-                            onTap: () => next == null
-                                ? onStartWorkout('Empty Workout', null)
-                                : onStartRoutine(next),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 72,
-                          child: VeltButton(
-                            label: 'Edit',
-                            secondary: true,
-                            onTap: next == null
-                                ? onOpenNewRoutine
-                                : () => onRoutineOptions(next),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: routines.isEmpty
+                    ? _EmptyRoutinesCard(onTap: onOpenNewRoutine)
+                    : Column(
+                        children: [
+                          for (int i = 0; i < routines.length.clamp(0, 4); i++) ...[
+                            _RoutineRow(
+                              routine: routines[i],
+                              onStart: () => onStartRoutine(routines[i]),
+                              onMore: () => onRoutineOptions(routines[i]),
+                            ),
+                            if (i < routines.length.clamp(0, 4) - 1)
+                              const SizedBox(height: 8),
+                          ],
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 24),
+
+              // Mesocycle entry point
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _MesocycleCta(onStartWorkout: onStartWorkout),
+              ),
+
+              const SizedBox(height: 24),
+
+              // All programs grid Â· Programs Â· 10+    BROWSE
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    v.Label(filteredPrograms.length >= 10
+                        ? 'Programs Â· 10+'
+                        : 'Programs Â· ${filteredPrograms.length}'),
+                    Text(
+                      'BROWSE',
+                      style: TextStyle(
+                        fontFamily: 'IBM Plex Mono',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.6,
+                        color: vc.gold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  'Pick a structured plan. Every program is editable after enrolment.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.45,
+                    color: vc.inkDim,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _ProgramGrid(
+                  programs: filteredPrograms,
+                  onSelect: onProgramSelected,
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Equal-height action tile (Empty workout / Build routine)
+class _TrainActionTile extends StatelessWidget {
+  final String label, sub;
+  final IconData icon;
+  final bool gold;
+  final VoidCallback onTap;
+  const _TrainActionTile({
+    required this.label,
+    required this.sub,
+    required this.icon,
+    required this.gold,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    final bgColor = gold ? c.gold : c.paper;
+    final fgInk = gold ? c.goldInk : c.ink;
+    final fgDim = gold ? c.goldInk.withValues(alpha: 0.7) : c.inkDim;
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(VeltRadius.card),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(VeltRadius.card),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+          decoration: BoxDecoration(
+            border: Border.all(color: gold ? c.gold : c.line),
+            borderRadius: BorderRadius.circular(VeltRadius.card),
+            boxShadow: gold
+                ? [
+                    BoxShadow(
+                      color: c.gold.withValues(alpha: 0.30),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ]
+                : const [],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                      child: _QuickTrainTile(
-                          icon: '+',
-                          label: 'Empty workout',
-                          onTap: () => onStartWorkout('Empty Workout', null))),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: _QuickTrainTile(
-                          icon: 'B',
-                          label: 'Build routine',
-                          onTap: onOpenNewRoutine)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: _QuickTrainTile(
-                          icon: 'L',
-                          label: 'Exercise library',
-                          onTap: onOpenLibrary)),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: gold
+                          ? Colors.black.withValues(alpha: 0.16)
+                          : c.bg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: gold
+                          ? null
+                          : Border.all(color: c.lineHi),
+                    ),
+                    child: Icon(icon, color: fgInk, size: 18),
+                  ),
+                  Icon(Icons.arrow_forward, color: fgInk, size: 18),
                 ],
               ),
-              const VeltSection(
-                label: 'Your routines',
-                trailing: VeltPill('View all'),
+              const SizedBox(height: 22),
+              Text(sub.toUpperCase(),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.6,
+                    color: fgDim,
+                  )),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.35,
+                  height: 1.08,
+                  color: fgInk,
+                ),
               ),
-              if (routines.isEmpty)
-                VeltPanel(
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// VELT Â· LIBRARY pill â€” trailing on header
+class _LibraryPill extends StatelessWidget {
+  final VoidCallback onTap;
+  const _LibraryPill({required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: const v.Label('Library â†’'),
+      ),
+    );
+  }
+}
+
+class _EmptyRoutinesCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _EmptyRoutinesCard({required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.paper,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(VeltRadius.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'No routines yet.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              color: c.ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Build one from scratch, or pick a program below.',
+            style: TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                color: c.inkDim,
+                fontWeight: FontWeight.w500),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoutineRow extends StatelessWidget {
+  final Routine routine;
+  final VoidCallback onStart;
+  final VoidCallback onMore;
+  const _RoutineRow({
+    required this.routine,
+    required this.onStart,
+    required this.onMore,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    final initial = routine.name.characters.first.toUpperCase();
+    return Container(
+      decoration: BoxDecoration(
+        color: c.paper,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(VeltRadius.card),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(VeltRadius.card),
+        child: InkWell(
+          onTap: onStart,
+          onLongPress: onMore,
+          borderRadius: BorderRadius.circular(VeltRadius.card),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Row(
+              children: [
+                // Mono avatar
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: c.bg,
+                    border: Border.all(color: c.lineHi),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    initial,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.4,
+                      color: c.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'No routines yet',
+                        routine.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          color: c.textPrimary,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                          color: c.ink,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 2),
                       Text(
-                        'Create your first routine or add a ready-made program.',
-                        style: TextStyle(color: c.textSecondary, fontSize: 12),
+                        '${routine.lastDoneLabel} Â· ${routine.exercises.length} lifts',
+                        style: TextStyle(
+                          fontSize: 11,
+                          letterSpacing: 0.4,
+                          color: c.inkDim,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      VeltButton(
-                          label: 'Build Routine', onTap: onOpenNewRoutine),
                     ],
                   ),
-                )
-              else
-                Column(
-                  children: [
-                    for (final r in routines.take(3)) ...[
-                      VeltRowCard(
-                        icon: r.name.characters.first.toUpperCase(),
-                        title: r.name,
-                        subtitle:
-                            '${r.lastDoneLabel} · ${r.exercises.length} exercises',
-                        trailing: const VeltPill('Start', accent: true),
-                        onTap: () => onStartRoutine(r),
+                ),
+                // Start arrow chip
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: c.gold,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Start',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                          color: c.goldInk,
+                        ),
                       ),
-                      if (r != routines.take(3).last) const SizedBox(height: 8),
+                      const SizedBox(width: 4),
+                      Icon(Icons.arrow_forward,
+                          size: 13, color: c.goldInk),
                     ],
-                  ],
+                  ),
                 ),
-              const VeltSection(
-                label: 'Recommended',
-                trailing: VeltPill('Preview'),
-              ),
-              VeltRowCard(
-                icon: 'P',
-                title: recommended.name,
-                subtitle: '${recommended.level} · ${recommended.daysPerWeek}',
-                trailing: const VeltPill('Open', accent: true),
-                onTap: () => onProgramSelected(recommended),
-              ),
-              const VeltSection(
-                label: 'All programs',
-                trailing: VeltPill('10+'),
-              ),
-              for (int i = 0; i < filteredPrograms.length; i++) ...[
-                VeltRowCard(
-                  icon: filteredPrograms[i].name.characters.first.toUpperCase(),
-                  title: filteredPrograms[i].name,
-                  subtitle:
-                      '${filteredPrograms[i].level} · ${filteredPrograms[i].daysPerWeek}',
-                  trailing: const VeltPill('Open'),
-                  onTap: () => onProgramSelected(filteredPrograms[i]),
-                ),
-                if (i < filteredPrograms.length - 1) const SizedBox(height: 8),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgramGrid extends StatelessWidget {
+  final List<_Program> programs;
+  final ValueChanged<_Program> onSelect;
+  const _ProgramGrid({required this.programs, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: programs.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        childAspectRatio: 0.78,
+      ),
+      itemBuilder: (_, i) => _ProgramTile(
+        program: programs[i],
+        onTap: () => onSelect(programs[i]),
+      ),
+    );
+  }
+}
+
+const Set<String> _kProgramSvgIds = {
+  'ppl', '5x5', '531', 'ul', 'gzclp', 'nsuns', 'phul', 'phat', 'fb3', 'bro',
+};
+
+class _ProgramTile extends StatelessWidget {
+  final _Program program;
+  final VoidCallback onTap;
+  const _ProgramTile({required this.program, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    return Material(
+      color: c.paper,
+      borderRadius: BorderRadius.circular(VeltRadius.card),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(VeltRadius.card),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          decoration: BoxDecoration(
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(VeltRadius.card),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Goal dot
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(top: 4),
+                    decoration: BoxDecoration(
+                      color: program.goalColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  // Days-per-week chip
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: c.bg,
+                      border: Border.all(color: c.line),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      program.daysPerWeek.replaceAll(' days/week', 'd/wk'),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: c.inkDim,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              // Program SVG identity (assets/programs/{id}.svg) â€” fallback to initial
+              Center(
+                child: SizedBox(
+                  width: 72,
+                  height: 72,
+                  child: _kProgramSvgIds.contains(program.id)
+                      ? SvgPicture.asset(
+                          'assets/programs/${program.id}.svg',
+                          colorFilter:
+                              ColorFilter.mode(c.ink, BlendMode.srcIn),
+                        )
+                      : Container(
+                          decoration: BoxDecoration(
+                            color: c.bg,
+                            border: Border.all(color: c.lineHi),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            program.name.characters.first.toUpperCase(),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 28,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.8,
+                              color: c.ink,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                program.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.3,
+                  height: 1.12,
+                  color: c.ink,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                program.tagline,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.35,
+                  color: c.inkDim,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                program.level.toUpperCase(),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 9.5,
+                  letterSpacing: 1.6,
+                  color: c.inkMute,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -954,7 +1145,7 @@ class _QuickStartBar extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Quick session — no routine needed',
+                    'Quick session â€” no routine needed',
                     style: AppTypography.bodyS(c.textTertiary)
                         .copyWith(fontSize: 11),
                   ),
@@ -970,7 +1161,7 @@ class _QuickStartBar extends StatelessWidget {
   }
 }
 
-// ── Routine Card (rich version) ───────────────────────────────
+// â”€â”€ Routine Card (rich version) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _RoutineCard extends StatelessWidget {
   const _RoutineCard({
     required this.routine,
@@ -1021,7 +1212,7 @@ class _RoutineCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Left color bar — thicker accent
+                // Left color bar â€” thicker accent
                 Container(width: 4, color: routine.color),
                 // Content
                 Expanded(
@@ -1072,7 +1263,7 @@ class _RoutineCard extends StatelessWidget {
                               Row(
                                 children: [
                                   Text(
-                                    '$exCount ex · $_estimatedTime',
+                                    '$exCount ex Â· $_estimatedTime',
                                     style: AppTypography.caption(c.textTertiary)
                                         .copyWith(
                                             fontSize: 10, letterSpacing: 0.01),
@@ -1106,7 +1297,7 @@ class _RoutineCard extends StatelessWidget {
                                     ),
                                   ] else if (routine.lastDone != null) ...[
                                     Text(
-                                      ' · Done ${routine.lastDoneLabel}',
+                                      ' Â· Done ${routine.lastDoneLabel}',
                                       style:
                                           AppTypography.caption(c.textTertiary)
                                               .copyWith(
@@ -1213,7 +1404,7 @@ class _RoutineCard extends StatelessWidget {
   }
 }
 
-// ── Empty Routines state ──────────────────────────────────────
+// â”€â”€ Empty Routines state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _EmptyRoutines extends StatelessWidget {
   const _EmptyRoutines({
     required this.onAdd,
@@ -1275,7 +1466,7 @@ class _EmptyRoutines extends StatelessWidget {
   }
 }
 
-// ── Recommended banner ────────────────────────────────────────
+// â”€â”€ Recommended banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _RecommendedBanner extends StatelessWidget {
   const _RecommendedBanner({required this.text, required this.c});
   final String text;
@@ -1330,7 +1521,7 @@ class _RecommendedBanner extends StatelessWidget {
   }
 }
 
-// ── Program Card ──────────────────────────────────────────────
+// â”€â”€ Program Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _ProgramCard extends StatelessWidget {
   const _ProgramCard({
     required this.program,
@@ -1438,7 +1629,7 @@ class _ProgramCard extends StatelessWidget {
                   )
                 else
                   Text(
-                    'View details →',
+                    'View details â†’',
                     style: AppTypography.caption(c.accentIron)
                         .copyWith(fontSize: 11, fontWeight: FontWeight.w600),
                   ),
@@ -1494,7 +1685,7 @@ class _PillStat extends StatelessWidget {
   }
 }
 
-// ── Program Detail Screen ─────────────────────────────────────
+// â”€â”€ Program Detail Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _ProgramDetailScreen extends StatelessWidget {
   const _ProgramDetailScreen({
     required this.program,
@@ -1588,273 +1779,6 @@ class _ProgramDetailScreen extends StatelessWidget {
         onStartWorkout(routine.name, routine.exercises);
       },
     );
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // ── Sticky header ──────────────────────────────
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: c.surface,
-                border: Border(bottom: BorderSide(color: c.divider)),
-              ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: onBack,
-                    child: Container(
-                      constraints:
-                          const BoxConstraints(minWidth: 44, minHeight: 44),
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.arrow_back_ios_new_rounded,
-                              size: 14, color: c.accentIron),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Back',
-                            style: AppTypography.bodyM(c.accentIron).copyWith(
-                                fontWeight: FontWeight.w600, fontSize: 15),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      program.name,
-                      style: AppTypography.titleM(c.textPrimary)
-                          .copyWith(fontSize: 16, letterSpacing: -0.15),
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: _levelColor(program.level).withValues(alpha: 0.13),
-                      borderRadius: BorderRadius.circular(AppRadius.full),
-                    ),
-                    child: Text(
-                      program.level.toUpperCase(),
-                      style: AppTypography.caption(
-                        _levelColor(program.level),
-                      ).copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                          fontSize: 9),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // ── Scrollable content ────────────────────────
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md, AppSpacing.lg, AppSpacing.md, 100),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Goal + days badges
-                    Row(
-                      children: [
-                        _PillStat(
-                          icon: Icons.calendar_today_rounded,
-                          label: program.daysPerWeek,
-                          c: c,
-                        ),
-                        const SizedBox(width: 8),
-                        _PillStat(
-                          icon: Icons.flag_outlined,
-                          label: program.goal,
-                          color: program.goalColor,
-                          c: c,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Description
-                    Text(
-                      program.description,
-                      style: AppTypography.bodyS(c.textSecondary)
-                          .copyWith(fontSize: 14, height: 1.65),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Best for callout
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: c.accentIron.withValues(alpha: 0.07),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        border: Border(
-                            left: BorderSide(color: c.accentIron, width: 3)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'BEST FOR',
-                            style: AppTypography.caption(c.accentIron).copyWith(
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                fontSize: 10),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            program.bestFor,
-                            style: AppTypography.bodyS(c.textSecondary)
-                                .copyWith(fontSize: 13, height: 1.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    if (veltData != null) ...[
-                      // Weekly schedule
-                      _DetailSection(label: 'Weekly Schedule', c: c),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: c.surfaceElevated,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                        ),
-                        clipBehavior: Clip.hardEdge,
-                        child: Column(
-                          children:
-                              List.generate(veltData.schedule.length, (i) {
-                            final row = veltData.schedule[i];
-                            final isRest = row.$2 == 'Rest';
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
-                              decoration: BoxDecoration(
-                                border: i < veltData.schedule.length - 1
-                                    ? Border(
-                                        bottom: BorderSide(
-                                            color: c.divider
-                                                .withValues(alpha: 0.3)))
-                                    : null,
-                              ),
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 30,
-                                    child: Text(
-                                      row.$1,
-                                      style: AppTypography.titleS(
-                                        c.accentIron,
-                                      ).copyWith(fontSize: 12),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      row.$2,
-                                      style: AppTypography.bodyS(
-                                        isRest ? c.textTertiary : c.textPrimary,
-                                      ).copyWith(
-                                          fontSize: 13,
-                                          fontStyle: isRest
-                                              ? FontStyle.italic
-                                              : FontStyle.normal),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Sample day
-                      _DetailSection(
-                          label: 'Sample: ${veltData.sampleDayName}', c: c),
-                      ...veltData.sampleExercises.map((ex) => Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: c.surfaceElevated,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.sm),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: c.accentIron,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      ex.$1,
-                                      style: AppTypography.bodyS(c.textPrimary)
-                                          .copyWith(fontSize: 13),
-                                    ),
-                                  ),
-                                  Text(
-                                    ex.$2,
-                                    style: AppTypography.caption(c.textTertiary)
-                                        .copyWith(fontSize: 11),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-
-            // ── Sticky CTA ────────────────────────────────
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: c.surfaceHigh,
-                border: Border(top: BorderSide(color: c.divider)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: ValueListenableBuilder(
-                  valueListenable: RoutineStore.routines,
-                  builder: (context, routines, _) {
-                    final vp = programById(program.id);
-                    final alreadyAdded = vp != null &&
-                        vp.routines.isNotEmpty &&
-                        routines.any((r) => r.id == vp.routines.first.id);
-                    return PrimaryButton(
-                      label: alreadyAdded
-                          ? '✓ Program Added to Routines'
-                          : 'Add Program to My Routines',
-                      disabled: alreadyAdded,
-                      onPressed: () => _addProgram(context),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Color _levelColor(String level) => switch (level) {
@@ -1891,7 +1815,7 @@ class _FreshProgramDetailScreen extends StatelessWidget {
         children: [
           VeltTopBar(
             title: program.name,
-            subtitle: '${program.level} · ${program.daysPerWeek}',
+            subtitle: '${program.level} Â· ${program.daysPerWeek}',
             onBack: onBack,
             trailing: VeltPill(program.goal, accent: true),
           ),
@@ -1972,7 +1896,7 @@ class _FreshProgramDetailScreen extends StatelessWidget {
             VeltSection(label: 'Sample: ${veltData!.sampleDayName}'),
             for (final ex in veltData!.sampleExercises) ...[
               VeltRowCard(
-                icon: '•',
+                icon: 'â€¢',
                 title: ex.$1,
                 subtitle: ex.$2,
                 trailing: const VeltPill('sample'),
@@ -1990,7 +1914,7 @@ class _FreshProgramDetailScreen extends StatelessWidget {
                 icon: '${i + 1}',
                 title: veltProgram.routines[i].name,
                 subtitle:
-                    '${veltProgram.routines[i].exercises.length} exercises · ${_estimateMinutes(veltProgram.routines[i])} min',
+                    '${veltProgram.routines[i].exercises.length} exercises Â· ${_estimateMinutes(veltProgram.routines[i])} min',
                 trailing: const VeltPill('Start', accent: true),
                 onTap: onStartRoutine == null
                     ? null
@@ -2074,7 +1998,7 @@ class _DetailSection extends StatelessWidget {
   }
 }
 
-// ── Static program content ─────────────────────────────────────
+// â”€â”€ Static program content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _ProgramStaticData {
   const _ProgramStaticData({
     required this.schedule,
@@ -2089,22 +2013,22 @@ class _ProgramStaticData {
 const _programStaticData = <String, _ProgramStaticData>{
   'ppl': _ProgramStaticData(
     schedule: [
-      ('Mon', 'Push — Chest, Shoulders, Triceps'),
-      ('Tue', 'Pull — Back, Biceps'),
-      ('Wed', 'Legs — Quads, Hamstrings, Glutes'),
-      ('Thu', 'Push — Shoulders focus'),
-      ('Fri', 'Pull — Back focus'),
-      ('Sat', 'Legs — Hip hinge focus'),
+      ('Mon', 'Push â€” Chest, Shoulders, Triceps'),
+      ('Tue', 'Pull â€” Back, Biceps'),
+      ('Wed', 'Legs â€” Quads, Hamstrings, Glutes'),
+      ('Thu', 'Push â€” Shoulders focus'),
+      ('Fri', 'Pull â€” Back focus'),
+      ('Sat', 'Legs â€” Hip hinge focus'),
       ('Sun', 'Rest'),
     ],
     sampleDayName: 'Push A (Monday)',
     sampleExercises: [
-      ('Bench Press', '4 × 6-8'),
-      ('Incline DB Press', '3 × 10'),
-      ('Cable Fly', '3 × 12'),
-      ('Overhead Press', '3 × 8'),
-      ('Lateral Raise', '3 × 15'),
-      ('Tricep Pushdown', '3 × 12'),
+      ('Bench Press', '4 Ã— 6-8'),
+      ('Incline DB Press', '3 Ã— 10'),
+      ('Cable Fly', '3 Ã— 12'),
+      ('Overhead Press', '3 Ã— 8'),
+      ('Lateral Raise', '3 Ã— 15'),
+      ('Tricep Pushdown', '3 Ã— 12'),
     ],
   ),
   '5x5': _ProgramStaticData(
@@ -2119,9 +2043,9 @@ const _programStaticData = <String, _ProgramStaticData>{
     ],
     sampleDayName: 'Workout A',
     sampleExercises: [
-      ('Squat', '5 × 5'),
-      ('Bench Press', '5 × 5'),
-      ('Barbell Row', '5 × 5'),
+      ('Squat', '5 Ã— 5'),
+      ('Bench Press', '5 Ã— 5'),
+      ('Barbell Row', '5 Ã— 5'),
     ],
   ),
   '531': _ProgramStaticData(
@@ -2139,28 +2063,28 @@ const _programStaticData = <String, _ProgramStaticData>{
       ('Bench Press (65%)', '5 reps'),
       ('Bench Press (75%)', '5 reps'),
       ('Bench Press (85%)', '5+ reps (AMRAP)'),
-      ('Incline DB Press', '3 × 10'),
-      ('Tricep Pushdown', '3 × 12'),
-      ('Face Pull', '3 × 15'),
+      ('Incline DB Press', '3 Ã— 10'),
+      ('Tricep Pushdown', '3 Ã— 12'),
+      ('Face Pull', '3 Ã— 15'),
     ],
   ),
   'ul': _ProgramStaticData(
     schedule: [
-      ('Mon', 'Upper A — Strength focus'),
-      ('Tue', 'Lower A — Squat dominant'),
+      ('Mon', 'Upper A â€” Strength focus'),
+      ('Tue', 'Lower A â€” Squat dominant'),
       ('Wed', 'Rest'),
-      ('Thu', 'Upper B — Hypertrophy focus'),
-      ('Fri', 'Lower B — Hinge dominant'),
+      ('Thu', 'Upper B â€” Hypertrophy focus'),
+      ('Fri', 'Lower B â€” Hinge dominant'),
       ('Sat', 'Rest'),
       ('Sun', 'Rest'),
     ],
     sampleDayName: 'Upper A (Monday)',
     sampleExercises: [
-      ('Bench Press', '4 × 5'),
-      ('Barbell Row', '4 × 5'),
-      ('Overhead Press', '3 × 8'),
-      ('Lat Pulldown', '3 × 8'),
-      ('Lateral Raise', '3 × 12'),
+      ('Bench Press', '4 Ã— 5'),
+      ('Barbell Row', '4 Ã— 5'),
+      ('Overhead Press', '3 Ã— 8'),
+      ('Lat Pulldown', '3 Ã— 8'),
+      ('Lateral Raise', '3 Ã— 12'),
     ],
   ),
   'gzclp': _ProgramStaticData(
@@ -2172,9 +2096,9 @@ const _programStaticData = <String, _ProgramStaticData>{
     ],
     sampleDayName: 'Day 1',
     sampleExercises: [
-      ('Squat (T1)', '5 × 3 — max strength'),
-      ('Bench Press (T2)', '4 × 6 — volume'),
-      ('Lat Pulldown (T3)', '3 × 10 — accessory'),
+      ('Squat (T1)', '5 Ã— 3 â€” max strength'),
+      ('Bench Press (T2)', '4 Ã— 6 â€” volume'),
+      ('Lat Pulldown (T3)', '3 Ã— 10 â€” accessory'),
     ],
   ),
   'nsuns': _ProgramStaticData(
@@ -2189,10 +2113,10 @@ const _programStaticData = <String, _ProgramStaticData>{
     ],
     sampleDayName: 'Bench Day',
     sampleExercises: [
-      ('Bench Press × 9 sets', '65–95% ladder'),
-      ('OHP (secondary) × 8 sets', '55–90% ladder'),
-      ('Dips', '3 × 10'),
-      ('Tricep Pushdown', '3 × 12'),
+      ('Bench Press Ã— 9 sets', '65â€“95% ladder'),
+      ('OHP (secondary) Ã— 8 sets', '55â€“90% ladder'),
+      ('Dips', '3 Ã— 10'),
+      ('Tricep Pushdown', '3 Ã— 12'),
     ],
   ),
   'beg-full': _ProgramStaticData(
@@ -2207,49 +2131,49 @@ const _programStaticData = <String, _ProgramStaticData>{
     ],
     sampleDayName: 'Full Body A',
     sampleExercises: [
-      ('Squat', '3 × 5'),
-      ('Bench Press', '3 × 5'),
-      ('Barbell Row', '3 × 5'),
-      ('Romanian Deadlift', '2 × 8'),
-      ('Plank', '3 × 30 s'),
+      ('Squat', '3 Ã— 5'),
+      ('Bench Press', '3 Ã— 5'),
+      ('Barbell Row', '3 Ã— 5'),
+      ('Romanian Deadlift', '2 Ã— 8'),
+      ('Plank', '3 Ã— 30 s'),
     ],
   ),
   'ppl-3d': _ProgramStaticData(
     schedule: [
-      ('Mon', 'Push — Chest, Shoulders, Triceps'),
+      ('Mon', 'Push â€” Chest, Shoulders, Triceps'),
       ('Tue', 'Rest'),
-      ('Wed', 'Pull — Back, Biceps'),
+      ('Wed', 'Pull â€” Back, Biceps'),
       ('Thu', 'Rest'),
-      ('Fri', 'Legs — Quads, Hamstrings, Glutes'),
+      ('Fri', 'Legs â€” Quads, Hamstrings, Glutes'),
       ('Sat', 'Rest'),
       ('Sun', 'Rest'),
     ],
     sampleDayName: 'Push Day',
     sampleExercises: [
-      ('Bench Press', '4 × 8'),
-      ('Incline DB Press', '3 × 10'),
-      ('Lateral Raise', '3 × 15'),
-      ('Overhead Press', '3 × 8'),
-      ('Tricep Pushdown', '3 × 12'),
+      ('Bench Press', '4 Ã— 8'),
+      ('Incline DB Press', '3 Ã— 10'),
+      ('Lateral Raise', '3 Ã— 15'),
+      ('Overhead Press', '3 Ã— 8'),
+      ('Tricep Pushdown', '3 Ã— 12'),
     ],
   ),
   'fb-hyper': _ProgramStaticData(
     schedule: [
-      ('Mon', 'Full Body A — Squat focus'),
+      ('Mon', 'Full Body A â€” Squat focus'),
       ('Tue', 'Rest'),
-      ('Wed', 'Full Body B — Hip hinge focus'),
+      ('Wed', 'Full Body B â€” Hip hinge focus'),
       ('Thu', 'Rest'),
-      ('Fri', 'Full Body C — Deadlift focus'),
+      ('Fri', 'Full Body C â€” Deadlift focus'),
       ('Sat', 'Rest'),
       ('Sun', 'Rest'),
     ],
     sampleDayName: 'Full Body A',
     sampleExercises: [
-      ('Squat', '4 × 8'),
-      ('Bench Press', '4 × 8'),
-      ('Lat Pulldown', '3 × 10'),
-      ('Romanian Deadlift', '3 × 10'),
-      ('Lateral Raise', '3 × 15'),
+      ('Squat', '4 Ã— 8'),
+      ('Bench Press', '4 Ã— 8'),
+      ('Lat Pulldown', '3 Ã— 10'),
+      ('Romanian Deadlift', '3 Ã— 10'),
+      ('Lateral Raise', '3 Ã— 15'),
     ],
   ),
   'strength-3d': _ProgramStaticData(
@@ -2264,29 +2188,29 @@ const _programStaticData = <String, _ProgramStaticData>{
     ],
     sampleDayName: 'Workout A',
     sampleExercises: [
-      ('Squat', '4 × 5'),
-      ('Bench Press', '4 × 5'),
-      ('Barbell Row', '4 × 5'),
-      ('Overhead Press', '3 × 5'),
+      ('Squat', '4 Ã— 5'),
+      ('Bench Press', '4 Ã— 5'),
+      ('Barbell Row', '4 Ã— 5'),
+      ('Overhead Press', '3 Ã— 5'),
     ],
   ),
   'powerbuilding': _ProgramStaticData(
     schedule: [
-      ('Mon', 'Bench — strength + push accessories'),
-      ('Tue', 'Squat — legs and quads'),
+      ('Mon', 'Bench â€” strength + push accessories'),
+      ('Tue', 'Squat â€” legs and quads'),
       ('Wed', 'Rest'),
-      ('Thu', 'Deadlift — pull + back accessories'),
-      ('Fri', 'OHP — shoulders and arms'),
+      ('Thu', 'Deadlift â€” pull + back accessories'),
+      ('Fri', 'OHP â€” shoulders and arms'),
       ('Sat', 'Rest'),
       ('Sun', 'Rest'),
     ],
     sampleDayName: 'Bench Day',
     sampleExercises: [
-      ('Bench Press', '4 × 5 — strength'),
-      ('Bench Press', '3 × 8 — volume'),
-      ('Incline DB Press', '3 × 10'),
-      ('Overhead Press', '3 × 8'),
-      ('Tricep Pushdown', '3 × 12'),
+      ('Bench Press', '4 Ã— 5 â€” strength'),
+      ('Bench Press', '3 Ã— 8 â€” volume'),
+      ('Incline DB Press', '3 Ã— 10'),
+      ('Overhead Press', '3 Ã— 8'),
+      ('Tricep Pushdown', '3 Ã— 12'),
     ],
   ),
   'chest-tri': _ProgramStaticData(
@@ -2297,11 +2221,11 @@ const _programStaticData = <String, _ProgramStaticData>{
     ],
     sampleDayName: 'Session A',
     sampleExercises: [
-      ('Bench Press', '4 × 6'),
-      ('Incline Bench Press', '3 × 8'),
-      ('Cable Fly', '3 × 12'),
-      ('Close-Grip Bench Press', '3 × 8'),
-      ('Tricep Pushdown', '3 × 12'),
+      ('Bench Press', '4 Ã— 6'),
+      ('Incline Bench Press', '3 Ã— 8'),
+      ('Cable Fly', '3 Ã— 12'),
+      ('Close-Grip Bench Press', '3 Ã— 8'),
+      ('Tricep Pushdown', '3 Ã— 12'),
     ],
   ),
   'back-bi': _ProgramStaticData(
@@ -2312,41 +2236,121 @@ const _programStaticData = <String, _ProgramStaticData>{
     ],
     sampleDayName: 'Session A',
     sampleExercises: [
-      ('Deadlift', '3 × 5'),
-      ('Barbell Row', '4 × 8'),
-      ('Lat Pulldown', '3 × 10'),
-      ('Barbell Curl', '3 × 10'),
-      ('Hammer Curl', '3 × 10'),
+      ('Deadlift', '3 Ã— 5'),
+      ('Barbell Row', '4 Ã— 8'),
+      ('Lat Pulldown', '3 Ã— 10'),
+      ('Barbell Curl', '3 Ã— 10'),
+      ('Hammer Curl', '3 Ã— 10'),
     ],
   ),
   'leg-growth': _ProgramStaticData(
     schedule: [
-      ('Mon', 'Legs A — Quad focus'),
-      ('Wed', 'Legs B — Posterior chain'),
-      ('Fri', 'Legs C — Full leg day'),
+      ('Mon', 'Legs A â€” Quad focus'),
+      ('Wed', 'Legs B â€” Posterior chain'),
+      ('Fri', 'Legs C â€” Full leg day'),
     ],
     sampleDayName: 'Legs A',
     sampleExercises: [
-      ('Squat', '4 × 6'),
-      ('Leg Press', '3 × 12'),
-      ('Leg Extension', '3 × 15'),
-      ('Romanian Deadlift', '3 × 10'),
-      ('Leg Curl', '3 × 12'),
+      ('Squat', '4 Ã— 6'),
+      ('Leg Press', '3 Ã— 12'),
+      ('Leg Extension', '3 Ã— 15'),
+      ('Romanian Deadlift', '3 Ã— 10'),
+      ('Leg Curl', '3 Ã— 12'),
     ],
   ),
   'shoulders': _ProgramStaticData(
     schedule: [
-      ('Mon', 'Shoulders A — Pressing + width'),
-      ('Wed', 'Shoulders B — Volume + isolation'),
-      ('Fri', 'Shoulders C — Overhead strength'),
+      ('Mon', 'Shoulders A â€” Pressing + width'),
+      ('Wed', 'Shoulders B â€” Volume + isolation'),
+      ('Fri', 'Shoulders C â€” Overhead strength'),
     ],
     sampleDayName: 'Session A',
     sampleExercises: [
-      ('Overhead Press', '4 × 6'),
-      ('DB Shoulder Press', '3 × 10'),
-      ('Lateral Raise', '4 × 15'),
-      ('Face Pull', '3 × 15'),
-      ('Barbell Shrug', '3 × 12'),
+      ('Overhead Press', '4 Ã— 6'),
+      ('DB Shoulder Press', '3 Ã— 10'),
+      ('Lateral Raise', '4 Ã— 15'),
+      ('Face Pull', '3 Ã— 15'),
+      ('Barbell Shrug', '3 Ã— 12'),
     ],
   ),
 };
+
+// Editorial CTA card for the 4-week mesocycle planner.
+class _MesocycleCta extends StatelessWidget {
+  final void Function(String, List<WorkoutExercise>?) onStartWorkout;
+  const _MesocycleCta({required this.onStartWorkout});
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => VeltMesocycleScreen(onStartWorkout: onStartWorkout),
+          ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        decoration: BoxDecoration(
+          color: c.paperHi,
+          border: Border.all(color: c.gold.withValues(alpha: 0.45)),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: c.gold,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.calendar_view_week_rounded,
+                  color: c.goldInk, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('MESOCYCLE · 4 WEEKS',
+                      style: TextStyle(
+                        fontFamily: 'IBM Plex Mono',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.6,
+                        color: c.gold,
+                      )),
+                  const SizedBox(height: 4),
+                  Text('Plan a training block.',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        color: c.ink,
+                      )),
+                  const SizedBox(height: 2),
+                  Text('Accumulate · intensify · peak · deload.',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: c.inkDim,
+                      )),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: c.inkDim, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+}

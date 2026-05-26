@@ -1188,6 +1188,13 @@ List<String> get kEquipmentTypes => [
   'Bodyweight',
 ];
 
+List<String> get kDifficulties => [
+  'All',
+  'Beginner',
+  'Intermediate',
+  'Advanced',
+];
+
 VeltExercise? exerciseById(String id) {
   for (final e in kExerciseLibrary) {
     if (e.id == id) return e;
@@ -1205,12 +1212,14 @@ VeltExercise? exerciseByName(String name) {
 List<VeltExercise> filterExercises({
   String muscle = 'All',
   String equipment = 'All',
+  String difficulty = 'All',
   String query = '',
 }) {
   final q = query.trim().toLowerCase();
   return kExerciseLibrary.where((e) {
     if (muscle != 'All' && e.muscle != muscle) return false;
     if (equipment != 'All' && e.equipment != equipment) return false;
+    if (difficulty != 'All' && e.difficulty != difficulty) return false;
     if (q.isNotEmpty &&
         !e.name.toLowerCase().contains(q) &&
         !e.muscle.toLowerCase().contains(q)) {

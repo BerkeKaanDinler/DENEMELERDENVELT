@@ -1,35 +1,39 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../models/routine.dart';
-import 'prefs_service.dart';
+import 'json_store.dart';
 
 class RoutineStore {
   RoutineStore._();
 
+  static const _storeName = 'routines';
+  static const _legacyPrefKey = 'routines';
+
   static final routines = ValueNotifier<List<Routine>>([]);
 
   static Future<void> init() async {
-    final json = PrefsService.routines;
-    if (json != null) {
-      try {
-        final list = jsonDecode(json) as List;
-        routines.value = list
-            .map((e) => Routine.fromJson(e as Map<String, dynamic>))
-            .toList();
-      } catch (_) {
-        routines.value = [];
-      }
+    final list = await JsonStore.readJsonList(
+      _storeName,
+      legacyPrefKey: _legacyPrefKey,
+    );
+    try {
+      routines.value = list
+          .map((e) => Routine.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      routines.value = [];
     }
   }
 
   static Future<void> _persist() async {
-    final json = jsonEncode(routines.value.map((r) => r.toJson()).toList());
-    await PrefsService.saveRoutines(json);
+    await JsonStore.writeJsonList(
+      _storeName,
+      routines.value.map((r) => r.toJson()).toList(),
+    );
   }
 
   static Future<void> clearAll() async {
     routines.value = [];
-    await PrefsService.saveRoutines('[]');
+    await JsonStore.writeJsonList(_storeName, const []);
   }
 
   static Future<void> add(Routine r) async {

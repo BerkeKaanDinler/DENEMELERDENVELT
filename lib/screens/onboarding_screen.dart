@@ -1,19 +1,20 @@
-// ignore_for_file: dead_code, unused_element, unused_import
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
-import '../widgets/shared_widgets.dart';
 import '../widgets/velt_redesign_widgets.dart';
+import '../widgets/velt/components.dart' as v;
+import '../widgets/velt/velt_aura.dart';
+import '../widgets/velt/velt_grain.dart';
+import '../theme/velt_tokens.dart';
 import '../services/prefs_service.dart';
 import '../services/nutrition_store.dart';
 import '../services/tracking_service.dart';
 
-// ══════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 //  ONBOARDING SCREEN
-// ══════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.onFinish});
   final VoidCallback onFinish;
@@ -46,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       4 => _bodyweightKg != null,
       5 => _unit != null,
       6 => _notificationsAllowed != null,
-      7 => true, // paywall — always can skip
+      7 => true, // paywall â€” always can skip
       _ => true,
     };
   }
@@ -75,7 +76,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _requestNotificationPerm() async {
     HapticFeedback.selectionClick();
-    // Best-effort — uses existing NotificationService init flow.
+    // Best-effort â€” uses existing NotificationService init flow.
     // The OS permission dialog will follow the rationale screen.
     setState(() => _notificationsAllowed = true);
     _next();
@@ -153,140 +154,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       onAllowNotifications: _requestNotificationPerm,
       onSkipNotifications: _skipNotifications,
       onStartTrial: () {
-        // Mark onboarding finished — main app shows the paywall after Home
+        // Mark onboarding finished â€” main app shows the paywall after Home
         // loads (handled by VeltApp). Skipping is the same as finishing.
         _finish();
       },
       onBack: _back,
       onNext: _next,
     );
-
-    return Scaffold(
-      backgroundColor: c.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // ── Progress bar ─────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.full),
-                child: SizedBox(
-                  height: 3,
-                  child: LinearProgressIndicator(
-                    value: (_page + 1) / _totalPages,
-                    backgroundColor: c.surfaceHigh,
-                    valueColor: AlwaysStoppedAnimation<Color>(c.accentIron),
-                  ),
-                ),
-              ),
-            ),
-
-            // ── Back / Skip row (pages > 0) ───────────────────
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: _page > 0
-                  ? Padding(
-                      key: const ValueKey('back'),
-                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                      child: Row(
-                        children: [
-                          TextButton.icon(
-                            onPressed: _back,
-                            icon: Icon(Icons.arrow_back_ios_new_rounded,
-                                size: 14, color: c.textSecondary),
-                            label: Text(
-                              'Back',
-                              style: AppTypography.bodyS(c.textSecondary)
-                                  .copyWith(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500),
-                            ),
-                            style: TextButton.styleFrom(
-                              foregroundColor: c.textSecondary,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 6),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                          ),
-                          const Spacer(),
-                        ],
-                      ),
-                    )
-                  : const SizedBox(key: ValueKey('no-back'), height: 10),
-            ),
-
-            // ── Pages ────────────────────────────────────────
-            Expanded(
-              child: PageView(
-                controller: _pageCtrl,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (i) => setState(() => _page = i),
-                children: [
-                  _WelcomePage(c: c, onContinue: _next),
-                  _GoalPage(
-                    selected: _goal,
-                    onSelect: (g) => setState(() => _goal = g),
-                    c: c,
-                  ),
-                  _ExperiencePage(
-                    selected: _experience,
-                    onSelect: (e) => setState(() => _experience = e),
-                    c: c,
-                  ),
-                  _UnitPage(
-                    selected: _unit,
-                    onSelect: (u) => setState(() => _unit = u),
-                    c: c,
-                  ),
-                ],
-              ),
-            ),
-
-            // ── Dots + CTA (pages 1-3 only) ──────────────────
-            if (_page > 0) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(_totalPages, (i) {
-                    final active = i == _page;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: active ? 22 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: active ? c.accentIron : c.surfaceHigh,
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.lg),
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 200),
-                  opacity: _canContinue ? 1.0 : 0.45,
-                  child: PrimaryButton(
-                    label: _page == _totalPages - 1 ? "Let's go →" : 'Continue',
-                    onPressed: _canContinue ? _next : null,
-                    disabled: !_canContinue,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 }
 
-// ── Page 0: Welcome ───────────────────────────────────────────
+// â”€â”€ Page 0: Welcome â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _FreshOnboardingFlow extends StatelessWidget {
   const _FreshOnboardingFlow({
     required this.pageController,
@@ -427,7 +305,7 @@ class _FreshOnboardingFlow extends StatelessWidget {
                     ),
                   ],
                 ),
-                // Page 3 — Frequency
+                // Page 3 â€” Frequency
                 _FreshOnboardingPage(
                   eyebrow: 'Frequency',
                   title: 'How many days a week?',
@@ -438,23 +316,23 @@ class _FreshOnboardingFlow extends StatelessWidget {
                       _FreshChoiceTile(
                         title: '$d days / week',
                         subtitle: switch (d) {
-                          3 => 'Full body or upper/lower light — quick recovery.',
-                          4 => 'Upper/lower split — balanced volume.',
-                          5 => 'Push pull legs + upper — high volume.',
-                          _ => 'Push pull legs 2x — advanced volume.',
+                          3 => 'Full body or upper/lower light â€” quick recovery.',
+                          4 => 'Upper/lower split â€” balanced volume.',
+                          5 => 'Push pull legs + upper â€” high volume.',
+                          _ => 'Push pull legs 2x â€” advanced volume.',
                         },
                         selected: daysPerWeek == d,
                         onTap: () => onDaysChanged(d),
                       ),
                   ],
                 ),
-                // Page 4 — Bodyweight
+                // Page 4 â€” Bodyweight
                 _BodyweightPage(
                   bodyweightKg: bodyweightKg,
                   unit: unit ?? 'kg',
                   onChanged: onBodyweightChanged,
                 ),
-                // Page 5 — Units
+                // Page 5 â€” Units
                 _FreshOnboardingPage(
                   eyebrow: 'Units',
                   title: 'Pick your default weight unit.',
@@ -483,12 +361,12 @@ class _FreshOnboardingFlow extends StatelessWidget {
                     ),
                   ],
                 ),
-                // Page 6 — Notifications rationale
+                // Page 6 â€” Notifications rationale
                 _NotificationsPage(
                   onAllow: onAllowNotifications,
                   onSkip: onSkipNotifications,
                 ),
-                // Page 7 — Mini paywall / free trial
+                // Page 7 â€” Mini paywall / free trial
                 _OnboardingPaywallPage(
                   onStartTrial: onStartTrial,
                   onSkip: onStartTrial,
@@ -498,7 +376,7 @@ class _FreshOnboardingFlow extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           // Notifications page (6) and Paywall page (7) have their own
-          // in-card buttons — hide the global action bar there.
+          // in-card buttons â€” hide the global action bar there.
           if (page != 6 && page != 7) Row(
             children: [
               if (page > 0) ...[
@@ -682,56 +560,193 @@ class _WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.lg),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Spacer(),
-          // VELT wordmark — 72px amber
-          Text(
-            'VELT',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 72,
-              fontWeight: FontWeight.w700,
-              color: c.accentIron,
-              letterSpacing: -4,
-              height: 1,
-            ),
+    // Claude Design cover spec â€” pixel-faithful welcome.
+    final vc = VeltColors.of(context);
+    return Stack(
+      children: [
+        // Cached backdrop (gradient + aura + grain)
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: Stack(children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [vc.paperHi, vc.bg],
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned.fill(
+                  child: VeltAura(x: 0.88, y: 0.18, size: 780)),
+              const Positioned.fill(
+                  child: VeltGrain(opacity: 0.14, seed: 9)),
+            ]),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          // Hero statement
-          Text(
-            'Built for people who are\nserious about training.',
-            style: AppTypography.displayM(c.textPrimary).copyWith(
-              fontSize: 28,
-              letterSpacing: -0.8,
-              height: 1.15,
-            ),
+        ),
+
+        // Content
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // V monogram + eyebrow row
+              Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: vc.gold,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: vc.gold.withValues(alpha: 0.4),
+                          blurRadius: 32,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      'V',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w900,
+                        fontSize: 30,
+                        letterSpacing: -2,
+                        color: vc.goldInk,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'VELT Â· REDESIGN',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 3.2,
+                          color: vc.gold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'v1.0 Â· MAY 2026',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.4,
+                          color: vc.inkDim,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              const Spacer(),
+
+              // Display headline â€” "Train heavier. Show your work."
+              Text(
+                'Train heavier.',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w900,
+                  fontSize: 56,
+                  height: 0.92,
+                  letterSpacing: -3.0,
+                  color: vc.ink,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Show your\nwork.',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w900,
+                  fontSize: 56,
+                  height: 0.92,
+                  letterSpacing: -3.0,
+                  color: vc.gold,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                "A premium tracker for serious lifters. Whoop's data poise, Strava's editorial layout, Linear's calm hierarchy â€” built for 22â€“40, 3â€“6 sessions a week.",
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  height: 1.55,
+                  fontWeight: FontWeight.w500,
+                  color: vc.inkDim,
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Pills row: EDITORIAL Â· MASCULINE Â· MONO + GOLD
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _OnbPill(label: 'EDITORIAL', filled: false),
+                  _OnbPill(label: 'MASCULINE', filled: false),
+                  _OnbPill(label: 'MONO + GOLD', filled: true),
+                ],
+              ),
+
+              const Spacer(),
+
+              // Gold CTA
+              v.Primary(
+                label: 'Get started',
+                sub: 'Begin',
+                onTap: onContinue,
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'No social feed. No fluff. Just the tools\nand the data to get stronger every week.',
-            style: AppTypography.bodyM(c.textSecondary).copyWith(
-              fontSize: 13,
-              height: 1.6,
-            ),
-          ),
-          const Spacer(),
-          PrimaryButton(
-            label: 'Get Started',
-            onPressed: onContinue,
-          ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+class _OnbPill extends StatelessWidget {
+  final String label;
+  final bool filled;
+  const _OnbPill({required this.label, required this.filled});
+  @override
+  Widget build(BuildContext context) {
+    final c = VeltColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: filled ? c.gold : Colors.transparent,
+        border: filled ? null : Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.8,
+          color: filled ? c.goldInk : c.inkDim,
+        ),
       ),
     );
   }
 }
 
-// ── Page 1: Goal ──────────────────────────────────────────────
+// â”€â”€ Page 1: Goal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _GoalPage extends StatelessWidget {
   const _GoalPage(
       {required this.selected, required this.onSelect, required this.c});
@@ -877,7 +892,7 @@ class _GoalDef {
       };
 }
 
-// ── Page 2: Experience ────────────────────────────────────────
+// â”€â”€ Page 2: Experience â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _ExperiencePage extends StatelessWidget {
   const _ExperiencePage(
       {required this.selected, required this.onSelect, required this.c});
@@ -896,7 +911,7 @@ class _ExperiencePage extends StatelessWidget {
     _LevelDef(
       id: 'intermediate',
       label: 'Intermediate',
-      range: '1–3y',
+      range: '1â€“3y',
       desc: 'Past the linear phase',
       restSecs: 90,
     ),
@@ -994,7 +1009,7 @@ class _ExperiencePage extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'REST TIMER DEFAULT · ${l.restSecs}s',
+                              'REST TIMER DEFAULT Â· ${l.restSecs}s',
                               style: AppTypography.caption(c.textTertiary)
                                   .copyWith(fontSize: 10, letterSpacing: 0.5),
                             ),
@@ -1039,7 +1054,7 @@ class _LevelDef {
   final int restSecs;
 }
 
-// ── Page 3: Unit ──────────────────────────────────────────────
+// â”€â”€ Page 3: Unit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _UnitPage extends StatelessWidget {
   const _UnitPage(
       {required this.selected, required this.onSelect, required this.c});
@@ -1153,7 +1168,7 @@ class _UnitCard extends StatelessWidget {
   }
 }
 
-// ── Bodyweight page ────────────────────────────────────────
+// â”€â”€ Bodyweight page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _BodyweightPage extends StatefulWidget {
   const _BodyweightPage({
     required this.bodyweightKg,
@@ -1277,7 +1292,7 @@ class _BodyweightPageState extends State<_BodyweightPage> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Hold buttons for ±5',
+                'Hold buttons for Â±5',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   color: c.textTertiary,
@@ -1294,7 +1309,7 @@ class _BodyweightPageState extends State<_BodyweightPage> {
   }
 }
 
-// ── Notifications opt-in page ─────────────────────────────
+// â”€â”€ Notifications opt-in page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _NotificationsPage extends StatelessWidget {
   const _NotificationsPage({required this.onAllow, required this.onSkip});
   final VoidCallback onAllow;
@@ -1330,7 +1345,7 @@ class _NotificationsPage extends StatelessWidget {
                 Text(
                   'VELT uses notifications for rest timers, streak '
                   'reminders, and your weekly progress digest. Never '
-                  'marketing — we respect your inbox.',
+                  'marketing â€” we respect your inbox.',
                   style: TextStyle(
                     color: c.textSecondary,
                     fontSize: 13,
@@ -1407,7 +1422,7 @@ class _NotificationsPage extends StatelessWidget {
   }
 }
 
-// ── Mini paywall (last onboarding step) ───────────────────
+// â”€â”€ Mini paywall (last onboarding step) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _OnboardingPaywallPage extends StatelessWidget {
   const _OnboardingPaywallPage({
     required this.onStartTrial,
@@ -1477,7 +1492,7 @@ class _OnboardingPaywallPage extends StatelessWidget {
                 Text(
                   'AI Nutritionist, AI Coach Insights, premium themes, '
                   'unlimited history, and Apple Health 2-way sync. Cancel '
-                  'anytime — no charge until day 8.',
+                  'anytime â€” no charge until day 8.',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     color: (c.accentIron.computeLuminance() > .55

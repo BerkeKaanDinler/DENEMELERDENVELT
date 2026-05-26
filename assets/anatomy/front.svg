@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 440" fill="none" stroke="currentColor" stroke-width="0.5">
+<ellipse id="head" cx="100" cy="30" rx="22" ry="28" class="neutral"/>
+<path id="jaw" d="M82 48 Q100 58 118 48" fill="none"/>
+<path id="neck" d="M82 58 Q86 66 90 76 L 110 76 Q 114 66 118 58 Z" class="muscle"/>
+<line x1="92" y1="60" x2="96" y2="78" opacity="0.6"/>
+<line x1="108" y1="60" x2="104" y2="78" opacity="0.6"/>
+<path id="clavicle" d="M68 80 Q100 70 132 80" fill="none"/>
+<path id="traps" d="M 68 80 Q 80 78 90 84 L 100 90 L 110 84 Q 120 78 132 80 L 132 86 Q 100 96 68 86 Z" class="muscle"/>
+<path id="delts_l" d="M 56 86 Q 48 92 46 110 Q 50 124 64 124 Q 70 110 70 96 Z" class="muscle"/>
+<path id="delts_r" d="M 144 86 Q 152 92 154 110 Q 150 124 136 124 Q 130 110 130 96 Z" class="muscle"/>
+<path d="M 54 94 Q 52 106 58 116" fill="none" opacity="0.5"/>
+<path d="M 146 94 Q 148 106 142 116" fill="none" opacity="0.5"/>
+<path id="chest_l" d="M 70 96 Q 74 100 78 108 Q 86 134 96 138 L 96 110 Q 86 104 74 100 Z" class="muscle"/>
+<path id="chest_r" d="M 130 96 Q 126 100 122 108 Q 114 134 104 138 L 104 110 Q 114 104 126 100 Z" class="muscle"/>
+<line x1="100" y1="92" x2="100" y2="140"/>
+<path d="M 74 104 Q 90 108 96 112" fill="none" opacity="0.5"/>
+<path d="M 126 104 Q 110 108 104 112" fill="none" opacity="0.5"/>
+<path d="M 92 140 Q 86 144 80 148 Q 86 152 92 154" fill="none" opacity="0.4"/>
+<path d="M 108 140 Q 114 144 120 148 Q 114 152 108 154" fill="none" opacity="0.4"/>
+<path id="core" d="M 88 138 L 88 220 Q 100 226 112 220 L 112 138 Z" class="muscle"/>
+<line x1="100" y1="138" x2="100" y2="220" stroke-width="0.35"/>
+<line x1="88" y1="152" x2="112" y2="152" stroke-width="0.35"/>
+<line x1="88" y1="168" x2="112" y2="168" stroke-width="0.35"/>
+<line x1="88" y1="184" x2="112" y2="184" stroke-width="0.35"/>
+<line x1="88" y1="200" x2="112" y2="200" stroke-width="0.35"/>
+<path id="obliques_l" d="M 78 148 Q 76 174 80 200 Q 84 218 88 222" fill="none"/>
+<path id="obliques_r" d="M 122 148 Q 124 174 120 200 Q 116 218 112 222" fill="none"/>
+<path id="biceps_l" d="M 46 116 Q 38 130 36 160 Q 36 180 46 188 Q 56 180 54 160 Q 52 138 56 124 Z" class="muscle"/>
+<path id="biceps_r" d="M 154 116 Q 162 130 164 160 Q 164 180 154 188 Q 144 180 146 160 Q 148 138 144 124 Z" class="muscle"/>
+<path d="M 42 134 Q 38 156 42 178" fill="none" opacity="0.5"/>
+<path d="M 158 134 Q 162 156 158 178" fill="none" opacity="0.5"/>
+<path id="forearms_l" d="M 36 188 Q 32 210 30 240 L 38 250 Q 48 244 50 224 L 46 192 Z" class="muscle"/>
+<path id="forearms_r" d="M 164 188 Q 168 210 170 240 L 162 250 Q 152 244 150 224 L 154 192 Z" class="muscle"/>
+<ellipse cx="34" cy="262" rx="8" ry="14" class="neutral"/>
+<ellipse cx="166" cy="262" rx="8" ry="14" class="neutral"/>
+<path id="hips" d="M 78 220 Q 100 236 122 220 L 122 244 L 78 244 Z" class="neutral"/>
+<path d="M 84 224 Q 100 232 116 224" fill="none" opacity="0.5"/>
+<path id="adductors" d="M 92 244 Q 96 254 100 260 Q 104 254 108 244" class="muscle"/>
+<path id="quads_l" d="M 78 244 Q 70 280 70 326 Q 74 340 84 342 L 96 336 L 100 290 L 96 244 Z" class="muscle"/>
+<path id="quads_r" d="M 122 244 Q 130 280 130 326 Q 126 340 116 342 L 104 336 L 100 290 L 104 244 Z" class="muscle"/>
+<path d="M 84 256 Q 78 296 80 326" fill="none" opacity="0.4"/>
+<path d="M 90 252 Q 88 296 92 332" fill="none" opacity="0.4"/>
+<path d="M 116 252 Q 112 296 108 332" fill="none" opacity="0.4"/>
+<path d="M 110 256 Q 116 296 120 326" fill="none" opacity="0.4"/>
+<ellipse cx="84" cy="350" rx="11" ry="7" class="neutral"/>
+<ellipse cx="116" cy="350" rx="11" ry="7" class="neutral"/>
+<path id="shins_l" d="M 80 360 Q 78 380 78 410 L 90 416 Q 94 396 92 360 Z" class="neutral"/>
+<path id="shins_r" d="M 120 360 Q 122 380 122 410 L 110 416 Q 106 396 108 360 Z" class="neutral"/>
+<ellipse cx="84" cy="425" rx="10" ry="6" class="neutral"/>
+<ellipse cx="116" cy="425" rx="10" ry="6" class="neutral"/>
+</svg>

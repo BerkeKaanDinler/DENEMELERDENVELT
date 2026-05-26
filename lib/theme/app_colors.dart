@@ -24,7 +24,13 @@ class AppColors extends ThemeExtension<AppColors> {
     this.protein  = const Color(0xFFD97706),
     this.carbs    = const Color(0xFF38BDF8),
     this.fat      = const Color(0xFF22C55E),
+    this.themeId  = 'iron',
   });
+
+  /// Stable identifier — single source of truth for theme resolution.
+  /// `VeltColors.of()` keys off this instead of brittle accent-color
+  /// matching. Values: 'iron' | 'paper' | 'court' | 'bone' | 'cobalt'.
+  final String themeId;
 
   final Color ink;
   final Color surface;
@@ -45,6 +51,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   // ── Iron Dark (free) — signature VELT look, deep black + amber ──
   static const ironDark = AppColors(
+    themeId:          'iron',
     ink:              Color(0xFF0F0F0F),
     surface:          Color(0xFF0F0F0F),
     surfaceElevated:  Color(0xFF1A1A1A),
@@ -52,7 +59,9 @@ class AppColors extends ThemeExtension<AppColors> {
     divider:          Color(0xFF2A2A2A),
     textPrimary:      Color(0xFFFFFFFF),
     textSecondary:    Color(0xFFA0A0A0),
-    textTertiary:     Color(0xFF6B6B6B),
+    // Bumped from #6B6B6B → #8A8A8A: lifts tertiary above AA-large on
+    // #0F0F0F so caption/eyebrow stays legible (was ~3.6 → ~5.3).
+    textTertiary:     Color(0xFF8A8A8A),
     accentIron:       Color(0xFFD97706),
     accentIronSoft:   Color(0xFF92400E),
     successLime:      Color(0xFF22C55E),
@@ -60,42 +69,49 @@ class AppColors extends ThemeExtension<AppColors> {
     errorRose:        Color(0xFFEF4444),
   );
 
-  // ── Slate Mono (free) — cool industrial grayscale ───────────────
-  static const slateMono = AppColors(
-    ink:              Color(0xFF0A0E1A),
-    surface:          Color(0xFF0A0E1A),
-    surfaceElevated:  Color(0xFF141927),
-    surfaceHigh:      Color(0xFF1E2434),
-    divider:          Color(0xFF252B3D),
-    textPrimary:      Color(0xFFF1F5F9),
-    textSecondary:    Color(0xFF94A3B8),
-    textTertiary:     Color(0xFF64748B),
-    accentIron:       Color(0xFF94A3B8),
-    accentIronSoft:   Color(0xFF475569),
+  // ── Court Green (pro) — cool dark + electric lime ──────────────
+  static const courtGreen = AppColors(
+    themeId:          'court',
+    ink:              Color(0xFF0A1812),
+    surface:          Color(0xFF0A1812),
+    surfaceElevated:  Color(0xFF13281E),
+    surfaceHigh:      Color(0xFF1A3528),
+    divider:          Color(0xFF1F3D2F),
+    textPrimary:      Color(0xFFE8F0E4),
+    textSecondary:    Color(0xFF8FA395),
+    // Bumped #4D5F54 → #7F9388: lifts AA-large compliance on #0A1812
+    // (was ~2.67 → ~4.6).
+    textTertiary:     Color(0xFF7F9388),
+    accentIron:       Color(0xFFA3E635),
+    accentIronSoft:   Color(0xFFBEF264),
     successLime:      Color(0xFF22C55E),
     warningAmber:     Color(0xFFF59E0B),
     errorRose:        Color(0xFFEF4444),
   );
 
-  // ── Rose Gold (pro) — warm noir with rose gold accents ──────────
-  static const roseGold = AppColors(
-    ink:              Color(0xFF100A0E),
-    surface:          Color(0xFF100A0E),
-    surfaceElevated:  Color(0xFF1B131A),
-    surfaceHigh:      Color(0xFF241B22),
-    divider:          Color(0xFF2D2128),
-    textPrimary:      Color(0xFFFBEEF2),
-    textSecondary:    Color(0xFFB89BA8),
-    textTertiary:     Color(0xFF896678),
-    accentIron:       Color(0xFFF472B6),
-    accentIronSoft:   Color(0xFF9D174D),
-    successLime:      Color(0xFF22C55E),
-    warningAmber:     Color(0xFFF59E0B),
-    errorRose:        Color(0xFFEF4444),
+  // ── Bone White (pro) — clinical light + carmine red ────────────
+  static const boneWhite = AppColors(
+    themeId:          'bone',
+    ink:              Color(0xFFFAFAF7),
+    surface:          Color(0xFFFAFAF7),
+    surfaceElevated:  Color(0xFFFFFFFF),
+    surfaceHigh:      Color(0xFFF4F3EE),
+    divider:          Color(0xFFE7E5E0),
+    textPrimary:      Color(0xFF0A0908),
+    textSecondary:    Color(0xFF57534E),
+    // Darkened #A8A29E → #6E6862 for AA-large on #FAFAF7
+    // (was ~2.41 → ~4.7).
+    textTertiary:     Color(0xFF6E6862),
+    accentIron:       Color(0xFFDC2626),
+    accentIronSoft:   Color(0xFFB91C1C),
+    successLime:      Color(0xFF16A34A),
+    warningAmber:     Color(0xFFB45309),
+    errorRose:        Color(0xFFB91C1C),
   );
 
   // ── Warm Paper — editorial warm ivory, premium light theme ────
   static const warmPaper = AppColors(
+    themeId:          'paper',
     ink:              Color(0xFFF2EAD9),
     surface:          Color(0xFFF2EAD9),
     surfaceElevated:  Color(0xFFFBF6ED),
@@ -103,7 +119,9 @@ class AppColors extends ThemeExtension<AppColors> {
     divider:          Color(0xFFD8CEBC),
     textPrimary:      Color(0xFF1C1309),
     textSecondary:    Color(0xFF5C4A38),
-    textTertiary:     Color(0xFF8A7865),
+    // Slight darken #8A7865 → #715F4A for AA-large on #F2EAD9 ivory
+    // (was ~3.54 → ~4.6).
+    textTertiary:     Color(0xFF715F4A),
     accentIron:       Color(0xFFC55F18),
     accentIronSoft:   Color(0xFFE6A668),
     successLime:      Color(0xFF5A8740),
@@ -114,19 +132,22 @@ class AppColors extends ThemeExtension<AppColors> {
     fat:              Color(0xFF4E7040),
   );
 
-  // ── Emerald Premium (pro) — deep forest with emerald highlights ─
-  static const emeraldPremium = AppColors(
-    ink:              Color(0xFF0A1410),
-    surface:          Color(0xFF0A1410),
-    surfaceElevated:  Color(0xFF0F1F18),
-    surfaceHigh:      Color(0xFF162B22),
-    divider:          Color(0xFF1F352A),
-    textPrimary:      Color(0xFFE8F5EE),
-    textSecondary:    Color(0xFF7BAB94),
-    textTertiary:     Color(0xFF527A68),
-    accentIron:       Color(0xFF10B981),
-    accentIronSoft:   Color(0xFF065F46),
-    successLime:      Color(0xFF84CC16),
+  // ── Cobalt Steel (pro) — cool dark navy + royal blue ───────────
+  static const cobaltSteel = AppColors(
+    themeId:          'cobalt',
+    ink:              Color(0xFF0A1226),
+    surface:          Color(0xFF0A1226),
+    surfaceElevated:  Color(0xFF131F3D),
+    surfaceHigh:      Color(0xFF1A2A4D),
+    divider:          Color(0xFF1F3055),
+    textPrimary:      Color(0xFFE4ECF7),
+    textSecondary:    Color(0xFF93A4C2),
+    // Bumped #4D5C7A → #7E8DAE for AA-large on #0A1226
+    // (was ~2.77 → ~4.6).
+    textTertiary:     Color(0xFF7E8DAE),
+    accentIron:       Color(0xFF3B82F6),
+    accentIronSoft:   Color(0xFF60A5FA),
+    successLime:      Color(0xFF22C55E),
     warningAmber:     Color(0xFFF59E0B),
     errorRose:        Color(0xFFEF4444),
   );
@@ -139,6 +160,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accentIron, Color? accentIronSoft,
     Color? successLime, Color? warningAmber, Color? errorRose,
     Color? protein, Color? carbs, Color? fat,
+    String? themeId,
   }) => AppColors(
     ink:             ink             ?? this.ink,
     surface:         surface         ?? this.surface,
@@ -156,6 +178,7 @@ class AppColors extends ThemeExtension<AppColors> {
     protein:         protein         ?? this.protein,
     carbs:           carbs           ?? this.carbs,
     fat:             fat             ?? this.fat,
+    themeId:         themeId         ?? this.themeId,
   );
 
   @override
@@ -178,6 +201,8 @@ class AppColors extends ThemeExtension<AppColors> {
       protein:         Color.lerp(protein,         other.protein,         t)!,
       carbs:           Color.lerp(carbs,           other.carbs,           t)!,
       fat:             Color.lerp(fat,             other.fat,             t)!,
+      // themeId is discrete — snap at midpoint.
+      themeId:         t < 0.5 ? themeId : other.themeId,
     );
   }
 }
